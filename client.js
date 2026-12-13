@@ -825,7 +825,9 @@ window.__ModuleLoader__.load({
         setBusy(true)
         setError('')
         try {
-          setSummary(await request('/summary?t=' + Date.now()))
+          const data = await request('/summary?t=' + Date.now())
+          setSummary(data)
+          window.dispatchEvent(new CustomEvent('ghc-summary-data', { detail: data }))
           const stamp = Date.now()
           setRefreshedAt(stamp)
           setNow(stamp)
@@ -855,6 +857,14 @@ window.__ModuleLoader__.load({
           loadNotifications(true)
         })
       }, [enabled])
+
+      useEffect(() => {
+        const onSummary = (event) => {
+          if (event && event.detail) setSummary(event.detail)
+        }
+        window.addEventListener('ghc-summary-data', onSummary)
+        return () => window.removeEventListener('ghc-summary-data', onSummary)
+      }, [])
 
       useEffect(() => {
         if (!open) return
@@ -1861,6 +1871,7 @@ window.__ModuleLoader__.load({
         try {
           const data = await request('/summary' + (force ? '?t=' + Date.now() : ''))
           setSummary(data)
+          window.dispatchEvent(new CustomEvent('ghc-summary-data', { detail: data }))
         } catch (error) {
           setSummaryError(error.message)
         } finally {
@@ -1893,6 +1904,17 @@ window.__ModuleLoader__.load({
         loadSummary(true)
         loadNotifications(true)
       }), [loadSummary])
+
+      useEffect(() => {
+        const onSummary = (event) => {
+          if (event && event.detail) {
+            setSummary(event.detail)
+            setSummaryError('')
+          }
+        }
+        window.addEventListener('ghc-summary-data', onSummary)
+        return () => window.removeEventListener('ghc-summary-data', onSummary)
+      }, [])
 
       useEffect(() => {
         let stopped = false
