@@ -100,6 +100,8 @@ window.__ModuleLoader__.load({
       '立即检查': 'Check now',
       '不检查': 'Off',
       '有未读时，顶栏铃铛和右下角悬浮胶囊会显示未读数。': 'Unread counts appear on the header bell and the floating capsule.',
+      '版本': 'Version',
+      '检查更新': 'Check for updates',
       '显示': 'Display',
       '在文件页显示代码预览': 'Show code preview in the Files tab',
       '关闭后文件页只显示文件列表，点文件直接在浏览器打开；缓存与分支浏览不受影响。': 'When off, the Files tab only lists files and opens them on GitHub; caching and branches still work.',
@@ -217,6 +219,8 @@ window.__ModuleLoader__.load({
       [/^刚刚$/, 'just now'],
       [/ 条未读$/, ' unread'],
       [/^上次刷新 (.+) · 下次刷新 (.+)$/, 'Updated $1 · next refresh $2'],
+      [/^已是最新版本 /, 'Up to date: '],
+      [/^发现新版本 (.+)，正在重载…$/, 'New version $1 found, reloading…'],
       [/^上次刷新 /, 'Updated '],
       [/^通知 (.+) 未读$/, 'Notifications $1 unread'],
       [/ 分钟$/, ' min'],
@@ -1494,6 +1498,29 @@ window.__ModuleLoader__.load({
       const [message, setMessage] = useState('')
       const [showCodeOption, setShowCodeOption] = useState(codeEnabled())
       const [refreshMins, setRefreshMins] = useState(refreshMinutes())
+      const [versionInfo, setVersionInfo] = useState(null)
+      const [versionMsg, setVersionMsg] = useState('')
+
+      useEffect(() => {
+        request('/version').then((data) => setVersionInfo(data)).catch(() => {})
+      }, [])
+
+      const checkUpdate = async () => {
+        setVersionMsg('')
+        try {
+          const data = await request('/version')
+          setVersionInfo(data)
+          if (data.outdated) {
+            await request('/reload', { method: 'POST', body: '{}' })
+            setVersionMsg('发现新版本 ' + data.diskVersion + '，正在重载…')
+            window.setTimeout(() => window.location.reload(), 1500)
+          } else {
+            setVersionMsg('已是最新版本 ' + (data.version || '—'))
+          }
+        } catch (error) {
+          setVersionMsg(error.message)
+        }
+      }
       const [cache, setCache] = useState(null)
       const [cacheError, setCacheError] = useState('')
       const [cacheBusy, setCacheBusy] = useState(false)
@@ -1632,6 +1659,14 @@ window.__ModuleLoader__.load({
               ),
             ),
           ),
+          h('div', { className: 'ghc-field' },
+            span({ className: 'ghc-field-label' }, '版本'),
+            div({ className: 'ghc-field-body' },
+              span({ className: 'ghc-muted' }, versionInfo ? 'v' + versionInfo.version : '—'),
+              h('button', { className: 'ghc-btn blue small', onClick: checkUpdate }, '检查更新'),
+            ),
+          ),
+          versionMsg ? div({ className: 'ghc-hint' }, versionMsg) : null,
           h('div', { className: 'ghc-hint' }, '关闭后文件页只显示列表，点文件直接在浏览器打开。'),
         ),
 
@@ -1801,25 +1836,30 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         let stopped = false
-        let known = ''
         const check = async () => {
           try {
             const data = await request('/version')
-            if (stopped || !data) return
-            if (!known) {
-              known = data.version || ''
-              return
-            }
-            if (data.version && data.version !== known) window.location.reload()
+            if (stopped || !data || !data.outdated) return
+            await request('/reload', { method: 'POST', body: '{}' }).catch(() => {})
+            window.setTimeout(() => {
+              try {
+                window.location.reload()
+              } catch (error) {
+                /* ignore */
+              }
+            }, 1200)
           } catch (error) {
-            /* version probe is best-effort */
+            /* best-effort */
           }
         }
         check()
-        const timer = window.setInterval(check, 60000)
+        const onFocus = () => { void check() }
+        window.addEventListener('focus', onFocus)
+        document.addEventListener('visibilitychange', onFocus)
         return () => {
           stopped = true
-          window.clearInterval(timer)
+          window.removeEventListener('focus', onFocus)
+          document.removeEventListener('visibilitychange', onFocus)
         }
       }, [])
 
