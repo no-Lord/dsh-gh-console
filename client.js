@@ -1799,6 +1799,30 @@ window.__ModuleLoader__.load({
         loadNotifications(true)
       }), [loadSummary])
 
+      useEffect(() => {
+        let stopped = false
+        let known = ''
+        const check = async () => {
+          try {
+            const data = await request('/version')
+            if (stopped || !data) return
+            if (!known) {
+              known = data.version || ''
+              return
+            }
+            if (data.version && data.version !== known) window.location.reload()
+          } catch (error) {
+            /* version probe is best-effort */
+          }
+        }
+        check()
+        const timer = window.setInterval(check, 60000)
+        return () => {
+          stopped = true
+          window.clearInterval(timer)
+        }
+      }, [])
+
       const loadSearch = useCallback(async (q, page, type) => {
         const term = String(q || '').trim()
         if (!term) return

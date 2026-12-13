@@ -61,6 +61,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Floating capsule (optional): a draggable pill showing repo/star/issue counts; expandable card with recent repos, minimize, hide
 - File cache: content-addressed by commit SHA, stored on disk, with a size limit and automatic eviction; configurable in settings
 - Notifications: unread badge on the header bell + a notifications view (unread/recent, mark one/all as read), one shared refresh timer (default 1 hour) for console, capsule and notifications; the floating capsule mirrors the unread count
+- Auto hot reload: the host polls package.json every 15s and uses DSH HMR to reload itself on a version change; the page compares versions every minute and reloads automatically — no DSH restart
 - Settings: connection status and token source, replace token, where to get a token, cache controls, language switch (Chinese / English, applied instantly), code preview toggle
 
 ## Data and security
