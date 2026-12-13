@@ -488,6 +488,8 @@ window.__ModuleLoader__.load({
           return h('svg', common, h('path', { d: 'M9.8 3.3 5.1 8l4.7 4.7 1.06-1.06L7.2 8l3.66-3.64L9.8 3.3Z' }))
         case 'star':
           return h('svg', common, h('path', { d: 'm8 1.8 1.9 3.85 4.25.62-3.07 3 .72 4.23L8 11.5l-3.8 2 .72-4.23-3.07-3 4.25-.62L8 1.8Z' }))
+        case 'star-filled':
+          return h('svg', { ...common, fill: 'currentColor', stroke: 'none' }, h('path', { d: 'm8 1.8 1.9 3.85 4.25.62-3.07 3 .72 4.23L8 11.5l-3.8 2 .72-4.23-3.07-3 4.25-.62L8 1.8Z' }))
         case 'ext':
           return h('svg', common, h('path', { d: 'M6.5 2H2v12h12V9.5h-1.5V12.5h-9v-9H6.5V2Z' }), h('path', { d: 'M9 2h5v5h-1.5V4.56L7.53 9.53 6.47 8.47 11.44 3.5H9V2Z' }))
         case 'issue':
@@ -1314,7 +1316,7 @@ window.__ModuleLoader__.load({
             className: 'ghc-btn ' + (starred ? 'green' : 'amber'),
             onClick: run('star', toggleStar),
             title: starred ? '取消 Star' : 'Star',
-          }, busy === 'star' ? '处理中…' : h(Icon, { name: 'star' }), LANG === 'en' ? (starred ? ' Starred' : ' Star') : (starred ? ' 已 Star' : ' Star')),
+          }, busy === 'star' ? '处理中…' : h(Icon, { name: starred ? 'star-filled' : 'star' }), LANG === 'en' ? (starred ? ' Starred' : ' Star') : (starred ? ' 已 Star' : ' Star')),
           h('button', { className: 'ghc-btn', onClick: run('fork', forkRepo) }, busy === 'fork' ? '处理中…' : h(Icon, { name: 'branch' }), ' Fork'),
           h('button', { className: 'ghc-btn', onClick: async () => { await onRefresh(); if (tab !== 'files') loadPart(tab, true) }, disabled: !!busy }, h(Icon, { name: 'refresh' }), ' 刷新'),
         ),
