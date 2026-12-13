@@ -43,6 +43,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 
 ## Permissions and security
 
+- Every `/github-console/api/*` request requires the custom header `x-ghc-client: 1`; a web page from another origin cannot set it cross-origin (the preflight is rejected), so it cannot call these endpoints. POST actions additionally enforce a same-origin check.
 - The token is read from the DSH credential store (record `dsh-github/token`); the host proxies requests and never exposes it to the browser.
 - Reads repos, issues, PRs, commits, actions runs and notifications within the token's visibility.
 - Writes happen only after explicit clicks: create issue, comment, close issue, merge PR, re-run, star, create repository, mark notifications read.

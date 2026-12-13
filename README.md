@@ -45,6 +45,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 ## 权限与安全
 
+- 所有 `/github-console/api/*` 请求都要求自定义请求头 `x-ghc-client: 1`；浏览器里其他网站的页面无法跨域设置这个头（预检会被拒绝），因此不能直接调用这些接口。写操作（POST）另外做 same-origin 校验。
 - token 只从 DSH credential store 读取（记录 `dsh-github/token`），host 代为请求，不交给浏览器
 - 读取范围以 token 可见范围为准：仓库、Issue、PR、提交、Actions、通知
 - 写入只在你点击后发生：建 Issue、评论、关 Issue、合并 PR、重跑、star、建仓库、标记通知已读

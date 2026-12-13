@@ -439,7 +439,7 @@ window.__ModuleLoader__.load({
     const request = async (path, init) => {
       const response = await fetch(API + path, {
         ...init,
-        headers: { 'content-type': 'application/json', ...((init && init.headers) || {}) },
+        headers: { 'content-type': 'application/json', 'x-ghc-client': '1', ...((init && init.headers) || {}) },
       })
       let data = null
       try {
