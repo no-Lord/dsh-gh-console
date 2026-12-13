@@ -487,7 +487,7 @@ window.__ModuleLoader__.load({
         case 'back':
           return h('svg', common, h('path', { d: 'M9.8 3.3 5.1 8l4.7 4.7 1.06-1.06L7.2 8l3.66-3.64L9.8 3.3Z' }))
         case 'star':
-          return h('svg', common, h('path', { d: 'm8 1.8 1.9 3.85 4.25.62-3.07 3 .72 4.23L8 11.5l-3.8 2 .72-4.23-3.07-3 4.25-.62L8 1.8Z' }))
+          return h('svg', { ...common, fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }, h('path', { d: 'm8 1.8 1.9 3.85 4.25.62-3.07 3 .72 4.23L8 11.5l-3.8 2 .72-4.23-3.07-3 4.25-.62L8 1.8Z' }))
         case 'star-filled':
           return h('svg', { ...common, fill: 'currentColor', stroke: 'none' }, h('path', { d: 'm8 1.8 1.9 3.85 4.25.62-3.07 3 .72 4.23L8 11.5l-3.8 2 .72-4.23-3.07-3 4.25-.62L8 1.8Z' }))
         case 'ext':
