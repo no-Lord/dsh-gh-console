@@ -101,6 +101,7 @@ window.__ModuleLoader__.load({
       '不检查': 'Off',
       '有未读时，顶栏铃铛和右下角悬浮胶囊会显示未读数。': 'Unread counts appear on the header bell and the floating capsule.',
       '版本': 'Version',
+      '取消 Star': 'Unstar',
       '关于': 'About',
       '源码': 'Source',
       'GitHub 仓库': 'GitHub repository',
@@ -1062,12 +1063,13 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function RepoView({ data, loading, error, onBack, onRefresh, onAct, onNewIssue, onStar }) {
+    function RepoView({ data, loading, error, onBack, onRefresh, onAct, onNewIssue }) {
       const [tab, setTab] = useState('files')
       const [busy, setBusy] = useState('')
       const [showCode, setShowCode] = useState(codeEnabled())
       const loadedRef = useRef('')
       const [parts, setParts] = useState({})
+      const [starred, setStarred] = useState(false)
       const [partLoading, setPartLoading] = useState('')
       const [partError, setPartError] = useState('')
 
@@ -1229,6 +1231,31 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => {
+        if (!repoName) return
+        let alive = true
+        request('/star?repo=' + encodeURIComponent(repoName))
+          .then((payload) => { if (alive) setStarred(!!payload.starred) })
+          .catch(() => {})
+        return () => { alive = false }
+      }, [repoName])
+
+      const toggleStar = async () => {
+        const next = !starred
+        setStarred(next)
+        await onAct('star', { starred: next })
+        try {
+          const payload = await request('/star?repo=' + encodeURIComponent(repoName))
+          setStarred(!!payload.starred)
+        } catch (error) {
+          /* keep optimistic value */
+        }
+      }
+
+      const forkRepo = async () => {
+        await onAct('fork-repo', {})
+      }
+
+      useEffect(() => {
         if (tab !== 'files') loadPart(tab)
       }, [tab, repoName])
 
@@ -1283,7 +1310,12 @@ window.__ModuleLoader__.load({
         h('div', { className: 'ghc-actions' },
           h('button', { className: 'ghc-btn blue', onClick: () => openExternal(repo.htmlUrl) }, h(Icon, { name: 'ext' }), ' 打开网页'),
           h('button', { className: 'ghc-btn green', onClick: onNewIssue }, h(Icon, { name: 'issue' }), ' 新建 Issue'),
-          h('button', { className: 'ghc-btn amber', onClick: run('star', onStar) }, busy === 'star' ? '处理中…' : h(Icon, { name: 'star' }), ' Star'),
+          h('button', {
+            className: 'ghc-btn ' + (starred ? 'green' : 'amber'),
+            onClick: run('star', toggleStar),
+            title: starred ? '取消 Star' : 'Star',
+          }, busy === 'star' ? '处理中…' : h(Icon, { name: 'star' }), LANG === 'en' ? (starred ? ' Starred' : ' Star') : (starred ? ' 已 Star' : ' Star')),
+          h('button', { className: 'ghc-btn', onClick: run('fork', forkRepo) }, busy === 'fork' ? '处理中…' : h(Icon, { name: 'branch' }), ' Fork'),
           h('button', { className: 'ghc-btn', onClick: async () => { await onRefresh(); if (tab !== 'files') loadPart(tab, true) }, disabled: !!busy }, h(Icon, { name: 'refresh' }), ' 刷新'),
         ),
         h('div', { className: 'ghc-tabs' },
@@ -2050,10 +2082,6 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const starRepo = async () => {
-        await act('star', { starred: true })
-      }
-
       const account = summary && summary.account
       const remainSeconds = REFRESH.nextAt ? Math.max(0, Math.ceil((REFRESH.nextAt - clock) / 1000)) : 0
       const remainLabel = remainSeconds ? Math.floor(remainSeconds / 60) + ':' + String(remainSeconds % 60).padStart(2, '0') : ''
@@ -2171,7 +2199,7 @@ window.__ModuleLoader__.load({
                   onRefresh: () => loadRepo(repoName),
                   onAct: act,
                   onNewIssue: openNewIssue,
-                  onStar: starRepo,
+
                 })
               : h(Overview, {
                   summary,

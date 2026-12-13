@@ -18,7 +18,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.3/dsh-github-console-0.1.3.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.4/dsh-github-console-0.1.4.tgz
 
 ### Token
 
@@ -57,6 +57,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Global search: a persistent search bar with repositories / issues / users / code, star-sorted, GitHub query syntax such as language:/stars:
 - Repository list: local filter, sort by recent push / stars / issues / name, public/private filter, explicit Public/Private badges
 - Repository detail: stats; Files tab with a split view (file/directory list on the left, code preview on the right, click to switch instantly) and branch switcher; Issues; PRs; Actions (re-run); commits
+- Fork a repo from the detail page; the Star button now reflects whether you have starred it.
 - Actions: create repository (personal or org, private/public), create/close issues, merge PRs, re-run CI, star, open on GitHub
 - Floating capsule (optional): a draggable pill showing repo/star/issue counts; expandable card with recent repos, minimize, hide
 - File cache: content-addressed by commit SHA, stored on disk, with a size limit and automatic eviction; configurable in settings
