@@ -96,6 +96,8 @@ window.__ModuleLoader__.load({
       '1 小时': '1 hour',
       '2 小时': '2 hours',
       '立即刷新': 'Refresh now',
+      '自动刷新': 'Auto refresh',
+      '不自动刷新': 'Off',
       '控制台、悬浮窗和通知共用这个计时器，默认 1 小时；修改后会重置倒计时。': 'One shared timer for the console, capsule and notifications. Defaults to 1 hour; changing it resets the countdown.',
       '立即检查': 'Check now',
       '不检查': 'Off',
@@ -416,7 +418,7 @@ window.__ModuleLoader__.load({
         style.id = 'ghc-style'
         document.head.appendChild(style)
       }
-      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
+      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + '.ghc-title-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ghc-title-btn:hover { text-decoration: underline; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
     }
 
     const fmtNum = (n) => (typeof n === 'number' ? (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) : '—')
@@ -518,6 +520,13 @@ window.__ModuleLoader__.load({
         README_CACHE.set(parts[0], { at: pair[1].at || 0, ref: '', data: pair[1].data, pushedAt: pair[1].pushedAt })
       }
     }
+    const clearReadmeCache = () => {
+      README_CACHE.clear()
+      README_PERSIST.clear()
+      README_INFLIGHT.clear()
+      if (readmePersistTimer) { clearTimeout(readmePersistTimer); readmePersistTimer = null }
+      try { localStorage.removeItem(README_STORE_KEY) } catch (error) {}
+    }
     const setReadmePushedAt = (repo, lang, path, pushedAt) => {
       const key = readmePersistKey(repo, lang, path || '')
       const entry = README_PERSIST.get(key)
@@ -588,31 +597,33 @@ window.__ModuleLoader__.load({
     const prefetchReadmes = (repos) => {
       try {
         const now = Date.now()
-        const seen = new Set()
-        const list = Array.isArray(repos) ? repos.slice(0, 8) : []
-        for (const repo of list) {
+        const source = Array.isArray(repos) ? repos.slice() : []
+        source.sort((a, b) => String((b && (b.pushedAt || b.updatedAt)) || '').localeCompare(String((a && (a.pushedAt || a.updatedAt)) || '')))
+        const queue = []
+        for (const repo of source.slice(0, 50)) {
           if (!repo || !repo.fullName) continue
-          seen.add(repo.fullName)
           const cached = README_CACHE.get(repo.fullName)
           if (cached && now - cached.at < 30000) continue
+          queue.push(repo)
+        }
+        let cursor = 0
+        const next = () => {
+          if (cursor >= queue.length) return
+          const repo = queue[cursor++]
           fetchReadme(repo.fullName, repo.defaultBranch || '').then((res) => {
             const entry = README_CACHE.get(repo.fullName)
-            if (!entry || !res || !res.exists) return
-            if (res.tooLarge) {
-              if (entry.pushedAt && repo.pushedAt && entry.pushedAt !== repo.pushedAt) setReadmePushedAt(repo.fullName, LANG, '', '')
-              return
+            if (entry && res && res.exists) {
+              if (res.tooLarge) {
+                if (entry.pushedAt && repo.pushedAt && entry.pushedAt !== repo.pushedAt) setReadmePushedAt(repo.fullName, LANG, '', '')
+              } else if (repo.pushedAt) {
+                setReadmePushedAt(repo.fullName, LANG, '', repo.pushedAt)
+              }
             }
-            if (repo.pushedAt) setReadmePushedAt(repo.fullName, LANG, '', repo.pushedAt)
-          })
+            next()
+          }).catch(() => next())
         }
-        let extra = 0
-        for (const [name, cached] of README_CACHE) {
-          if (seen.has(name)) continue
-          if (now - cached.at < 30000) continue
-          if (extra >= 12) break
-          extra++
-          fetchReadme(name, cached.ref || '')
-        }
+        const workers = Math.min(4, queue.length)
+        for (let i = 0; i < workers; i++) next()
       } catch (error) {}
     }
 
@@ -1180,7 +1191,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function OrgView({ org, repos, onBack, onOpenRepo, onRefresh }) {
+    function OrgView({ org, repos, onBack, onOpenRepo, onRefresh, isSelf }) {
       if (!org) {
         return div(null,
           h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' 返回仓库列表'),
@@ -1202,7 +1213,7 @@ window.__ModuleLoader__.load({
           org.location ? h('span', { className: 'ghc-pill' }, org.location) : null,
         ),
         h('div', { className: 'ghc-actions' },
-          h('button', { className: 'ghc-btn', onClick: () => openExternal(org.url) }, h(Icon, { name: 'ext' }), ' 打开组织主页'),
+          h('button', { className: 'ghc-btn', onClick: () => openExternal(org.url) }, h(Icon, { name: 'ext' }), ' ' + (isSelf ? '在 GitHub 打开' : '打开组织主页')),
           h('button', { className: 'ghc-btn', onClick: onRefresh }, h(Icon, { name: 'refresh' }), ' 刷新'),
         ),
         h('div', { className: 'ghc-sec' },
@@ -2091,6 +2102,7 @@ window.__ModuleLoader__.load({
         try {
           const data = await request('/cache', { method: 'POST', body: JSON.stringify(payload) })
           setCache({ enabled: data.enabled, maxMB: data.maxMB, usedBytes: data.usedBytes || 0, files: data.files || 0 })
+          if (payload.clear === true || payload.enabled === false) clearReadmeCache()
           setCacheMsg('已保存')
         } catch (error) {
           setCacheMsg(error.message)
@@ -2118,6 +2130,15 @@ window.__ModuleLoader__.load({
       const source = status && status.source
       const accountRaw = status && status.account
       const accountLogin = typeof accountRaw === 'string' ? accountRaw : (accountRaw && accountRaw.login) || ''
+
+      let readmeCacheCount = 0
+      let readmeCacheChars = 0
+      try {
+        for (const pair of README_PERSIST) {
+          const entry = pair[1]
+          if (entry && entry.data && entry.data.text) { readmeCacheCount += 1; readmeCacheChars += entry.data.text.length }
+        }
+      } catch (error) {}
 
       return div({ className: 'ghc-settings' },
         h('button', { className: 'ghc-back', onClick: onBack },
@@ -2202,7 +2223,7 @@ window.__ModuleLoader__.load({
         ),
 
         h('div', { className: 'ghc-card' },
-          h('div', { className: 'ghc-card-title' }, '刷新'),
+          h('div', { className: 'ghc-card-title' }, '自动刷新'),
           h('div', { className: 'ghc-field' },
             span({ className: 'ghc-field-label' }, '间隔'),
             div({ className: 'ghc-field-body' },
@@ -2217,14 +2238,13 @@ window.__ModuleLoader__.load({
                 },
               },
                 [
-                  [0, '不检查'],
+                  [0, '不自动刷新'],
                   [15, '15 分钟'],
                   [30, '30 分钟'],
                   [60, '1 小时'],
                   [120, '2 小时'],
                 ].map((pair) => h('option', { key: pair[0], value: String(pair[0]) }, pair[1])),
               ),
-              h('button', { className: 'ghc-btn blue small', onClick: refreshNow }, '立即刷新'),
             ),
           ),
           h('div', { className: 'ghc-hint' }, '控制台、悬浮窗和通知共用这个计时器，默认 1 小时；修改后会重置倒计时。'),
@@ -2259,6 +2279,11 @@ window.__ModuleLoader__.load({
             ),
           ),
           cacheMsg ? div({ className: cacheMsg === '已保存' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, cacheMsg) : null,
+          readmeCacheCount
+            ? h('div', { className: 'ghc-hint' }, LANG === 'en'
+              ? 'README local cache: ' + readmeCacheCount + ' entries · ~' + fmtSize(readmeCacheChars * 3) + ' (cleared with the cache)'
+              : 'README 本地缓存：' + readmeCacheCount + ' 条 · 约 ' + fmtSize(readmeCacheChars * 3) + '（清理缓存时一并清除）')
+            : null,
           h('div', { className: 'ghc-hint' }, '按 commit SHA 缓存；超过上限自动删除最久未访问的文件；关闭磁盘缓存会清理已有缓存。'),
         ),
 
@@ -2319,6 +2344,7 @@ window.__ModuleLoader__.load({
         const id = window.setInterval(() => setClock(Date.now()), 1000)
         return () => window.clearInterval(id)
       }, [])
+
       const [, setLangTick] = useState(0)
 
       useEffect(() => subscribeNotif((snap) => setNotifSnap({ data: snap.data, loading: snap.loading, error: snap.error })), [])
@@ -2613,10 +2639,12 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'ghc-root' },
         h('div', { className: 'ghc-head' },
           account && account.avatarUrl
-            ? h('img', { className: 'ghc-avatar', src: account.avatarUrl, alt: account.login })
-            : h('div', { className: 'ghc-avatar' }),
+            ? h('img', { className: 'ghc-avatar', src: account.avatarUrl, alt: account.login, title: '查看我的仓库', style: { cursor: 'pointer' }, onClick: () => { setView('me'); setOrgLogin('') } })
+            : h('div', { className: 'ghc-avatar', style: account ? { cursor: 'pointer' } : undefined, onClick: account ? () => { setView('me'); setOrgLogin('') } : undefined }),
           h('div', { className: 'ghc-head-main' },
-            h('div', { className: 'ghc-title' }, account ? (account.name || '@' + account.login) : 'GitHub 控制台'),
+            account
+              ? h('button', { className: 'ghc-title ghc-title-btn', title: '查看我的仓库', onClick: () => { setView('me'); setOrgLogin('') } }, account.name || '@' + account.login)
+              : h('div', { className: 'ghc-title' }, 'GitHub 控制台'),
             h('div', { className: 'ghc-sub' },
               account
                 ? '@' + account.login + ' · ' + summary.account.publicRepos + ' 公开' + (summary.account.privateRepos ? ' · ' + summary.account.privateRepos + ' 私有' : '') + ' · ' + summary.orgs.length + ' 组织'
@@ -2703,6 +2731,15 @@ window.__ModuleLoader__.load({
                   onOpenRepo: (fullName) => openRepo(fullName, 'search'),
                   onLoadMore: (q, pg, t) => loadSearch(q, pg, t),
                 })
+              : view === 'me'
+              ? h(OrgView, {
+                  org: account ? { login: account.login, name: account.name || account.login, avatarUrl: account.avatarUrl, description: '', location: '', url: account.htmlUrl } : null,
+                  repos: account && summary ? summary.repos.filter((repo) => repo.owner === account.login) : [],
+                  onBack: () => setView('overview'),
+                  onOpenRepo: (fullName) => openRepo(fullName, 'me'),
+                  onRefresh: refresh,
+                  isSelf: true,
+                })
               : view === 'org'
               ? h(OrgView, {
                   org: summary && summary.orgs.find((item) => item.login === orgLogin),
@@ -2716,7 +2753,7 @@ window.__ModuleLoader__.load({
                   data: repoData,
                   loading: repoLoading,
                   error: repoError,
-                  onBack: () => { setView(repoFrom === 'org' ? 'org' : repoFrom === 'search' ? 'search' : 'overview'); setRepoName(''); setRepoData(null) },
+                  onBack: () => { setView(repoFrom === 'org' ? 'org' : repoFrom === 'search' ? 'search' : repoFrom === 'me' ? 'me' : 'overview'); setRepoName(''); setRepoData(null) },
                   onRefresh: () => loadRepo(repoName),
                   onAct: act,
                   onNewIssue: openNewIssue,
