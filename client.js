@@ -112,6 +112,7 @@ window.__ModuleLoader__.load({
       '源码和问题反馈都在 GitHub。': 'Source code and issue tracker live on GitHub.',
       '检查更新': 'Check for updates',
       '自述': 'README',
+      '← 返回': '← Back',
       'README 加载失败': 'Failed to load README',
       '重试': 'Retry',
       '重新检查': 'Recheck',
@@ -415,7 +416,7 @@ window.__ModuleLoader__.load({
         style.id = 'ghc-style'
         document.head.appendChild(style)
       }
-      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
+      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
     }
 
     const fmtNum = (n) => (typeof n === 'number' ? (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) : '—')
@@ -1139,7 +1140,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Markdown({ text }) {
+    function Markdown({ text, onLink }) {
       const source = String(text || '').replace(/\r\n?/g, '\n')
       const lines = source.split('\n')
       const nodes = []
@@ -1159,7 +1160,7 @@ window.__ModuleLoader__.load({
           else {
             const label = tok.slice(1, tok.indexOf(']'))
             const url = tok.slice(tok.indexOf('](') + 2, -1)
-            out.push(h('span', { key: key + 'l' + k++, className: 'ghc-link', onClick: () => openExternal(url) }, label || url))
+            out.push(h('span', { key: key + 'l' + k++, className: 'ghc-link', title: url, onClick: () => (onLink ? onLink(url) : openExternal(url)) }, label || url))
           }
           last = m.index + tok.length
         }
@@ -1229,6 +1230,7 @@ window.__ModuleLoader__.load({
       const [partLoading, setPartLoading] = useState('')
       const [partError, setPartError] = useState('')
       const [readme, setReadme] = useState({ loading: true, text: '', name: '', error: '' })
+      const [readmePath, setReadmePath] = useState('')
 
       useEffect(() => {
         const sync = () => setShowCode(codeEnabled())
@@ -1312,6 +1314,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!repoName) return
         let alive = true
+        setReadmePath('')
         const cached = README_CACHE.get(repoName)
         const cachedData = cached && cached.data
         if (cachedData && cachedData.exists && cachedData.text) {
@@ -1323,14 +1326,56 @@ window.__ModuleLoader__.load({
         return () => { alive = false }
       }, [repoName])
 
+      const loadReadmeFile = (rawPath) => {
+        if (!repoName) return
+        let clean = String(rawPath || '').split('#')[0].split('?')[0]
+        try { clean = decodeURIComponent(clean) } catch (error) {}
+        clean = clean.replace(/^\.\//, '').replace(/^\/+/, '')
+        if (!clean) return
+        setReadmePath(clean)
+        setReadme({ loading: true, text: '', name: '', error: '' })
+        request('/tree?repo=' + encodeURIComponent(repoName) + '&ref=' + encodeURIComponent((data.repo && data.repo.defaultBranch) || 'main') + '&path=' + encodeURIComponent(clean)).then((file) => {
+          if (!file || file.type !== 'file') { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
+          setReadme({ loading: false, text: file.content || '', name: file.name || clean, truncated: !!file.truncated, error: file.binary ? 'BINARY' : (file.tooLarge && !file.content ? 'LOAD_ERROR' : '') })
+        }).catch(() => { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }) })
+      }
+
+      const openReadmeLink = (url) => {
+        if (!url) return
+        const href = String(url).trim()
+        if (!href) return
+        if (/^(https?:)?\/\//i.test(href) || /^mailto:/i.test(href)) { openExternal(href); return }
+        if (href.startsWith('#')) return
+        const cleanPath = href.split('#')[0].split('?')[0]
+        if (!cleanPath) return
+        if (/\.(md|markdown|mdx|rst|txt)$/i.test(cleanPath)) { loadReadmeFile(cleanPath); return }
+        const rel = cleanPath.replace(/^\.\//, '').replace(/^\/+/, '')
+        const branchName = (data.repo && data.repo.defaultBranch) || 'main'
+        openExternal(repo.htmlUrl.replace(/\/+$/, '') + '/blob/' + encodeURIComponent(branchName) + '/' + rel.split('/').map(encodeURIComponent).join('/'))
+      }
+
       const reloadReadme = () => {
         if (!repoName) return
+        if (readmePath) { loadReadmeFile(readmePath); return }
         setReadme({ loading: true, text: '', name: '', error: '' })
         fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => applyReadme(res))
       }
 
+      const backToMainReadme = () => {
+        setReadmePath('')
+        const cached = README_CACHE.get(repoName)
+        if (cached && cached.data && cached.data.exists && cached.data.text) {
+          const d = cached.data
+          setReadme({ loading: false, text: d.text || '', name: d.name || 'README.md', truncated: !!d.truncated, error: d.binary ? 'BINARY' : '' })
+        } else {
+          setReadme({ loading: true, text: '', name: '', error: '' })
+          fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => applyReadme(res))
+        }
+      }
+
       useEffect(() => {
         const onReadme = (event) => {
+          if (readmePath) return
           const detail = event && event.detail
           if (!detail || detail.repo !== repoName || !detail.data) return
           const d = detail.data
@@ -1339,7 +1384,7 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('ghc-readme-data', onReadme)
         return () => window.removeEventListener('ghc-readme-data', onReadme)
-      }, [repoName])
+      }, [repoName, readmePath])
 
       const loadPath = async (targetPath, ref, force) => {
         if (!repoName) return
@@ -1557,12 +1602,13 @@ window.__ModuleLoader__.load({
                     : readme.text
                       ? h('div', { className: 'ghc-readme-card' },
                           h('div', { className: 'ghc-readme-head' },
+                            readmePath ? h('button', { className: 'ghc-btn small', onClick: backToMainReadme }, '← 返回') : null,
                             h(Icon, { name: 'file' }),
                             span({ className: 'ghc-readme-name' }, readme.name || 'README.md'),
                             h('button', { className: 'ghc-btn blue small', style: { marginLeft: 'auto' }, onClick: () => openExternal(repo.htmlUrl) }, '在 GitHub 打开'),
                           ),
                           readme.truncated ? h('div', { className: 'ghc-md-trunc' }, 'README 较大，仅显示前 30 万字符 · 可在 GitHub 查看全文') : null,
-                          h(Markdown, { text: readme.text }),
+                          h(Markdown, { text: readme.text, onLink: openReadmeLink }),
                         )
                       : h('div', { className: 'ghc-empty' }, readme.error === 'BINARY' ? 'README 是二进制文件' : '这个仓库没有 README（自述文件）', h('button', { className: 'ghc-btn small', style: { marginLeft: 8 }, onClick: reloadReadme }, '重新检查')),
             )
