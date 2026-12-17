@@ -111,6 +111,11 @@ window.__ModuleLoader__.load({
       '有新版本': 'update available',
       '源码和问题反馈都在 GitHub。': 'Source code and issue tracker live on GitHub.',
       '检查更新': 'Check for updates',
+      '首页': 'Home',
+      '加载 README…': 'Loading README…',
+      '这个仓库没有 README（自述文件）': 'This repository has no README',
+      'README 是二进制文件': 'README is a binary file',
+      '在 GitHub 打开': 'Open on GitHub',
       '显示': 'Display',
       '在文件页显示代码预览': 'Show code preview in the Files tab',
       '关闭后文件页只显示文件列表，点文件直接在浏览器打开；缓存与分支浏览不受影响。': 'When off, the Files tab only lists files and opens them on GitHub; caching and branches still work.',
@@ -397,6 +402,8 @@ window.__ModuleLoader__.load({
 
     const HEADICON_CSS = ".ghc-head .ghc-iconbtn { padding: 5px; }\n.ghc-head .ghc-iconbtn svg { width: 19px; height: 19px; }\n"
 
+    const README_CSS = ".ghc-readme-card { border: 1px solid rgba(127,127,127,.18); border-radius: 12px; padding: 10px 12px; background: var(--dsw-alias-bg-layer-1, #fff); }\n.ghc-readme-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(127,127,127,.14); }\n.ghc-readme-name { font-weight: 600; font-size: 12px; }\n.ghc-markdown { font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }\n.ghc-md-h { font-weight: 700; margin: 14px 0 6px; line-height: 1.35; }\n.ghc-md-h1 { font-size: 18px; border-bottom: 1px solid rgba(127,127,127,.18); padding-bottom: 6px; }\n.ghc-md-h2 { font-size: 15.5px; }\n.ghc-md-h3, .ghc-md-h4 { font-size: 13.5px; }\n.ghc-md-p { margin: 6px 0; }\n.ghc-md-ul { margin: 4px 0 8px; padding-left: 20px; }\n.ghc-md-ul li { margin: 3px 0; }\n.ghc-md-pre { background: rgba(127,127,127,.10); border: 1px solid rgba(127,127,127,.18); border-radius: 8px; padding: 8px 10px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.55; white-space: pre; }\n.ghc-md-code { background: rgba(127,127,127,.14); border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }\n.ghc-md-hr { border: 0; border-top: 1px solid rgba(127,127,127,.2); margin: 12px 0; }\n.ghc-md-table { overflow-x: auto; margin: 6px 0; }\n.ghc-md-tr { display: flex; border-bottom: 1px solid rgba(127,127,127,.12); }\n.ghc-md-th { font-weight: 700; }\n.ghc-md-td { flex: 1; padding: 4px 8px; min-width: 90px; font-size: 11.5px; }\n.ghc-md-quote { border-left: 3px solid rgba(127,127,127,.3); padding-left: 8px; margin: 6px 0; color: var(--dsw-alias-label-secondary, #5B6270); }\n.ghc-md-img { color: var(--dsw-alias-label-secondary, #5B6270); font-size: 11px; }\n"
+
     const ensureStyles = () => {
       let style = document.getElementById('ghc-style')
       if (!style) {
@@ -404,7 +411,7 @@ window.__ModuleLoader__.load({
         style.id = 'ghc-style'
         document.head.appendChild(style)
       }
-      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
+      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
     }
 
     const fmtNum = (n) => (typeof n === 'number' ? (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) : '—')
@@ -1075,8 +1082,88 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function Markdown({ text }) {
+      const source = String(text || '').replace(/\r\n?/g, '\n')
+      const lines = source.split('\n')
+      const nodes = []
+      let i = 0
+      const inline = (str, key) => {
+        const out = []
+        const re = /(\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60|!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\))/g
+        let last = 0
+        let m
+        let k = 0
+        while ((m = re.exec(str))) {
+          if (m.index > last) out.push(str.slice(last, m.index))
+          const tok = m[0]
+          if (tok.startsWith('**')) out.push(h('b', { key: key + 'b' + k++ }, tok.slice(2, -2)))
+          else if (tok.startsWith('\x60')) out.push(h('code', { key: key + 'c' + k++, className: 'ghc-md-code' }, tok.slice(1, -1)))
+          else if (tok.startsWith('![')) out.push(h('span', { key: key + 'i' + k++, className: 'ghc-md-img' }, '[图片: ' + tok.slice(2, tok.indexOf(']')) + ']'))
+          else {
+            const label = tok.slice(1, tok.indexOf(']'))
+            const url = tok.slice(tok.indexOf('](') + 2, -1)
+            out.push(h('span', { key: key + 'l' + k++, className: 'ghc-link', onClick: () => openExternal(url) }, label || url))
+          }
+          last = m.index + tok.length
+        }
+        if (last < str.length) out.push(str.slice(last))
+        return out
+      }
+      while (i < lines.length) {
+        const line = lines[i]
+        if (/^\s*\x60\x60\x60/.test(line)) {
+          const buf = []
+          i++
+          while (i < lines.length && !/^\s*\x60\x60\x60/.test(lines[i])) { buf.push(lines[i]); i++ }
+          i++
+          nodes.push(h('pre', { key: 'pre' + nodes.length, className: 'ghc-md-pre' }, buf.join('\n')))
+          continue
+        }
+        const hd = line.match(/^(#{1,4})\s+(.*)$/)
+        if (hd) {
+          nodes.push(h('div', { key: 'hd' + nodes.length, className: 'ghc-md-h ghc-md-h' + hd[1].length }, inline(hd[2].replace(/\s+#+\s*$/, '').trim(), 'hd' + nodes.length)))
+          i++
+          continue
+        }
+        if (/^\s*[-*+]\s+/.test(line)) {
+          const items = []
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*[-*+]\s+/, '')); i++ }
+          nodes.push(h('ul', { key: 'ul' + nodes.length, className: 'ghc-md-ul' }, items.map((it, k) => h('li', { key: k }, inline(it, 'li' + nodes.length + '-' + k)))))
+          continue
+        }
+        if (/^\s*\d+\.\s+/.test(line)) {
+          const items = []
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*\d+\.\s+/, '')); i++ }
+          nodes.push(h('ol', { key: 'ol' + nodes.length, className: 'ghc-md-ul' }, items.map((it, k) => h('li', { key: k }, inline(it, 'oli' + nodes.length + '-' + k)))))
+          continue
+        }
+        if (/^\s*\|.*\|\s*$/.test(line)) {
+          const rows = []
+          while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+            if (!/^\s*\|[\s:|\-]+\|\s*$/.test(lines[i])) rows.push(lines[i].trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()))
+            i++
+          }
+          nodes.push(h('div', { key: 'tb' + nodes.length, className: 'ghc-md-table' }, rows.map((cells, r) => h('div', { key: r, className: 'ghc-md-tr' + (r === 0 ? ' ghc-md-th' : '') }, cells.map((c, ci) => h('span', { key: ci, className: 'ghc-md-td' }, inline(c, 'td' + nodes.length + '-' + r + '-' + ci)))))))
+          continue
+        }
+        if (/^\s*>\s?/.test(line)) {
+          const buf = []
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, '')); i++ }
+          nodes.push(h('div', { key: 'bq' + nodes.length, className: 'ghc-md-quote' }, inline(buf.join(' '), 'bq' + nodes.length)))
+          continue
+        }
+        if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { nodes.push(h('hr', { key: 'hr' + nodes.length, className: 'ghc-md-hr' })); i++; continue }
+        if (!line.trim()) { i++; continue }
+        const para = [line]
+        i++
+        while (i < lines.length && lines[i].trim() && !/^\s*\x60\x60\x60|^#{1,4}\s|^\s*[-*+]\s|^\s*\d+\.\s|^\s*>|^\s*\|/.test(lines[i])) { para.push(lines[i]); i++ }
+        nodes.push(h('p', { key: 'p' + nodes.length, className: 'ghc-md-p' }, inline(para.join(' '), 'p' + nodes.length)))
+      }
+      return h('div', { className: 'ghc-markdown' }, nodes)
+    }
+
     function RepoView({ data, loading, error, onBack, onRefresh, onAct, onNewIssue }) {
-      const [tab, setTab] = useState('files')
+      const [tab, setTab] = useState('home')
       const [busy, setBusy] = useState('')
       const [showCode, setShowCode] = useState(codeEnabled())
       const loadedRef = useRef('')
@@ -1084,6 +1171,7 @@ window.__ModuleLoader__.load({
       const [starred, setStarred] = useState(false)
       const [partLoading, setPartLoading] = useState('')
       const [partError, setPartError] = useState('')
+      const [readme, setReadme] = useState({ loading: true, text: '', name: '', error: '' })
 
       useEffect(() => {
         const sync = () => setShowCode(codeEnabled())
@@ -1127,6 +1215,40 @@ window.__ModuleLoader__.load({
             apply(list)
           } catch (error) {
             if (alive) setTreeError(error.message)
+          }
+        })()
+        return () => { alive = false }
+      }, [repoName])
+
+      const pickReadme = (entries) => {
+        if (!Array.isArray(entries)) return null
+        const exact = entries.find((e) => e.type === 'file' && /^readme(\.md|\.markdown|\.rst|\.txt|\.org)?$/i.test(e.name || ''))
+        if (exact) return exact
+        return entries.find((e) => e.type === 'file' && /^readme/i.test(e.name || '')) || null
+      }
+
+      useEffect(() => {
+        if (!repoName) return
+        let alive = true
+        setReadme({ loading: true, text: '', name: '', error: '' })
+        const ref = (data.repo && data.repo.defaultBranch) || 'main'
+        ;(async () => {
+          try {
+            const root = await request('/tree?repo=' + encodeURIComponent(repoName) + '&ref=' + encodeURIComponent(ref) + '&path=')
+            const entry = pickReadme(root.entries || [])
+            if (!entry) {
+              if (alive) setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
+              return
+            }
+            const file = await request('/tree?repo=' + encodeURIComponent(repoName) + '&ref=' + encodeURIComponent(ref) + '&path=' + encodeURIComponent(entry.path))
+            if (!alive) return
+            if (file && file.type === 'file') {
+              setReadme({ loading: false, text: file.content || '', name: file.name || entry.name, error: file.binary ? 'BINARY' : '' })
+            } else {
+              setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
+            }
+          } catch (error) {
+            if (alive) setReadme({ loading: false, text: '', name: '', error: error.message })
           }
         })()
         return () => { alive = false }
@@ -1331,13 +1453,30 @@ window.__ModuleLoader__.load({
           h('button', { className: 'ghc-btn', onClick: async () => { await onRefresh(); if (tab !== 'files') loadPart(tab, true) }, disabled: !!busy }, h(Icon, { name: 'refresh' }), ' 刷新'),
         ),
         h('div', { className: 'ghc-tabs' },
-          ['files', 'issues', 'pulls', 'actions', 'commits'].map((key) =>
+          ['home', 'files', 'issues', 'pulls', 'actions', 'commits'].map((key) =>
             h('button', { key, className: 'ghc-tab' + (tab === key ? ' active' : ''), onClick: () => setTab(key) },
-              { files: '文件', issues: 'Issues', pulls: 'PR', actions: 'Actions', commits: '提交' }[key],
+              { home: '首页', files: '文件', issues: 'Issues', pulls: 'PR', actions: 'Actions', commits: '提交' }[key],
             ),
           ),
         ),
-        tab === 'files'
+        tab === 'home'
+          ? div(null,
+              readme.loading
+                ? h('div', { className: 'ghc-loading' }, '加载 README…')
+                : readme.error && readme.error !== 'NO_README' && readme.error !== 'BINARY'
+                  ? div({ className: 'ghc-error' }, readme.error)
+                  : readme.text
+                    ? h('div', { className: 'ghc-readme-card' },
+                        h('div', { className: 'ghc-readme-head' },
+                          h(Icon, { name: 'file' }),
+                          span({ className: 'ghc-readme-name' }, readme.name || 'README.md'),
+                          h('button', { className: 'ghc-btn blue small', style: { marginLeft: 'auto' }, onClick: () => openExternal(repo.htmlUrl) }, '在 GitHub 打开'),
+                        ),
+                        h(Markdown, { text: readme.text }),
+                      )
+                    : h('div', { className: 'ghc-empty' }, readme.error === 'BINARY' ? 'README 是二进制文件' : '这个仓库没有 README（自述文件）'),
+            )
+          : tab === 'files'
           ? div(null,
               h('div', { className: 'ghc-row', style: { marginBottom: 8 } },
                 h(Icon, { name: 'branch' }),

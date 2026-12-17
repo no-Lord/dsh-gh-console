@@ -20,7 +20,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.7/dsh-github-console-0.1.7.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.8/dsh-github-console-0.1.8.tgz
 
 ### 配置 token
 
@@ -58,6 +58,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 - 组织页：点击组织名称进入组织页，显示组织信息、仓库数、该组织下的仓库列表，可打开组织主页
 - GitHub 全站搜索：顶栏下方常驻搜索栏，支持 仓库 / Issues / 用户 / 代码 四种类型，按 star 排序搜任意公开仓库（支持 language:/stars: 等 GitHub 语法），点结果直接看 issue/PR
 - 仓库列表：本地搜索、按最近推送 / star / issue 数 / 名称排序，公开/私有过滤
+- 仓库首页：打开仓库默认进入「首页」页签，自动加载并渲染 README（标题 / 列表 / 代码 / 表格 / 链接）
 - 仓库详情：star/fork/issue 统计；文件页左右分栏（左侧文件/目录列表，右侧代码预览，点文件即时切换，可切换分支）；Issues、PR、Actions（可重跑）、最近提交
 - 仓库列表/搜索结果里的每个仓库都标「公开 / 私有」
 - 常用操作：新建仓库（个人或组织、私有/公开）、新建 Issue、关闭 Issue、评论、合并 PR（squash）、重跑 CI、Star、打开网页
