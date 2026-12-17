@@ -8,6 +8,7 @@ A GitHub console for the DeepSeek Harness (DSH) right sidebar: account / org / r
 
 ![Settings](docs/en-settings.png)
 
+- Remove token: the Settings status row now has a 解除 Token (Remove token) button (shown only when connected through the credential store); confirming calls DELETE /github-console/api/token to delete the dsh-github/token record, clears caches and reloads as disconnected; env tokens are unaffected
 - In-console modal: the account modal now overlays only the console panel (no longer the whole DSH window); the "How to get a token" steps and the GitHub tokens button moved inside the modal
 - Account modal: the token input is no longer shown inline in Settings; the 切换账号 (Switch account) button next to the status line (设置 Token when not connected) opens a modal for the token. First-time setup and switching accounts share the same modal, which closes and reloads data after validation.
 - Replacing the token: a new token is validated against GitHub `/user` before it is saved; on success all caches (summary / repo / tree / notifications / README) are cleared and data is reloaded; a failed validation does not overwrite the old token
@@ -22,7 +23,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.26/dsh-github-console-0.1.26.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.27/dsh-github-console-0.1.27.tgz
 
 ### Token
 

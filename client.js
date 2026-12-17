@@ -99,6 +99,7 @@ window.__ModuleLoader__.load({
       '自动刷新': 'Auto refresh',
       '不自动刷新': 'Off',
       '切换账号': 'Switch account',
+      '解除 Token': 'Remove token',
       '设置 Token': 'Set token',
       '设置 GitHub Token': 'Set GitHub token',
       '保存并验证': 'Save & verify',
@@ -2098,6 +2099,8 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [message, setMessage] = useState('')
       const [tokenModal, setTokenModal] = useState(false)
+      const [removeConfirm, setRemoveConfirm] = useState(false)
+      const [removeBusy, setRemoveBusy] = useState(false)
       const [showCodeOption, setShowCodeOption] = useState(codeEnabled())
       const [refreshMins, setRefreshMins] = useState(refreshMinutes())
       const [versionInfo, setVersionInfo] = useState(null)
@@ -2181,7 +2184,24 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const removeToken = async () => {
+        setRemoveBusy(true)
+        setMessage('')
+        try {
+          await request('/token', { method: 'DELETE' })
+          clearReadmeCache()
+          if (onRefresh) onRefresh()
+          setRemoveConfirm(false)
+          setMessage('已解除 Token')
+        } catch (error) {
+          setMessage(error.message)
+        } finally {
+          setRemoveBusy(false)
+        }
+      }
+
       const connected = !!(status && status.connected)
+      const source = status && status.source
       const accountRaw = status && status.account
       const accountLogin = typeof accountRaw === 'string' ? accountRaw : (accountRaw && accountRaw.login) || ''
 
@@ -2197,6 +2217,20 @@ window.__ModuleLoader__.load({
       return div({ className: 'ghc-settings' },
         h('button', { className: 'ghc-back', onClick: onBack },
           h(Icon, { name: 'back' }), ' 返回仓库列表'),
+
+        removeConfirm
+          ? h(Modal, {
+              title: '解除 Token',
+              onClose: () => { if (!removeBusy) { setRemoveConfirm(false); setMessage('') } },
+              onOk: removeToken,
+              okText: '解除 Token',
+              busy: removeBusy,
+              local: true,
+            },
+              h('div', { className: 'ghc-hint' }, '将从 DSH 凭据库删除已保存的 GitHub Token（dsh-github/token）。解除后控制台显示未连接，GitHub 相关请求会失败；环境变量里的 Token 不受影响。'),
+              message ? div({ className: 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
+            )
+          : null,
 
         tokenModal
           ? h(Modal, {
@@ -2250,6 +2284,9 @@ window.__ModuleLoader__.load({
               h('span', { className: 'ghc-dot' + (connected ? '' : ' off') }),
               span(null, connected ? '已连接 @' + accountLogin : '未连接'),
               h('button', { className: 'ghc-btn purple small', onClick: () => { setToken(''); setMessage(''); setTokenModal(true) } }, connected ? '切换账号' : '设置 Token'),
+              connected && source === 'credential-store'
+                ? h('button', { className: 'ghc-btn danger small', onClick: () => { setMessage(''); setRemoveConfirm(true) } }, '解除 Token')
+                : null,
             ),
           ),
           message ? div({ className: message === '已保存，并验证通过' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
@@ -2409,6 +2446,7 @@ window.__ModuleLoader__.load({
         const id = window.setInterval(() => setClock(Date.now()), 1000)
         return () => window.clearInterval(id)
       }, [])
+
 
 
 
