@@ -303,6 +303,15 @@ window.__ModuleLoader__.load({
     const CLIENT_CACHE_TTL = 2 * 60 * 1000
 
     const NOTIF = { data: null, loading: false, error: '', subs: new Set(), at: 0 }
+    const resetNotifStore = () => {
+      NOTIF.data = null
+      NOTIF.at = 0
+      NOTIF.error = ''
+      NOTIF.loading = false
+      for (const cb of NOTIF.subs) {
+        try { cb(NOTIF) } catch (error) {}
+      }
+    }
 
     const REFRESH_KEY = 'ghc.refresh.mins'
     const REFRESH = { timer: null, nextAt: 0, subs: new Set() }
@@ -995,6 +1004,7 @@ window.__ModuleLoader__.load({
       const [notifData, setNotifData] = useState(null)
       const [error, setError] = useState('')
       const [busy, setBusy] = useState(false)
+      const [loggedOut, setLoggedOut] = useState(false)
 
       useEffect(() => subscribeNotif((snap) => setNotifData(snap.data)), [])
       const [pos, setPos] = useState(() => {
@@ -1045,9 +1055,9 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => {
-        if (!enabled || summary) return
+        if (!enabled || summary || loggedOut) return
         load()
-      }, [enabled, summary])
+      }, [enabled, summary, loggedOut])
 
       useEffect(() => {
         if (!enabled || !open) return
@@ -1065,10 +1075,15 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         const onSummary = (event) => {
-          if (event && event.detail) setSummary(event.detail)
+          if (event && event.detail) { setSummary(event.detail); setLoggedOut(false) }
         }
+        const onLogout = () => { setSummary(null); setNotifData(null); setError(''); setOpen(false); setLoggedOut(true) }
         window.addEventListener('ghc-summary-data', onSummary)
-        return () => window.removeEventListener('ghc-summary-data', onSummary)
+        window.addEventListener('ghc-logout', onLogout)
+        return () => {
+          window.removeEventListener('ghc-summary-data', onSummary)
+          window.removeEventListener('ghc-logout', onLogout)
+        }
       }, [])
 
       useEffect(() => {
@@ -2094,7 +2109,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Settings({ status, onSaveToken, onRefresh, onBack }) {
+    function Settings({ status, onSaveToken, onRefresh, onLoggedOut, onBack }) {
       const [token, setToken] = useState('')
       const [busy, setBusy] = useState(false)
       const [message, setMessage] = useState('')
@@ -2190,7 +2205,8 @@ window.__ModuleLoader__.load({
         try {
           await request('/token', { method: 'DELETE' })
           clearReadmeCache()
-          if (onRefresh) onRefresh()
+          if (onLoggedOut) onLoggedOut()
+          else if (onRefresh) onRefresh()
           setRemoveConfirm(false)
           setMessage('已解除 Token')
         } catch (error) {
@@ -2452,6 +2468,7 @@ window.__ModuleLoader__.load({
 
 
 
+
       const [, setLangTick] = useState(0)
 
       useEffect(() => subscribeNotif((snap) => setNotifSnap({ data: snap.data, loading: snap.loading, error: snap.error })), [])
@@ -2518,6 +2535,27 @@ window.__ModuleLoader__.load({
         } finally {
           setRepoLoading(false)
         }
+      }, [])
+
+      const logout = useCallback(() => {
+        clearReadmeCache()
+        resetNotifStore()
+        setSummary(null)
+        setSummaryError('')
+        setSummaryLoading(false)
+        setStatus(null)
+        setRepoName('')
+        setRepoData(null)
+        setRepoError('')
+        setRepoLoading(false)
+        setOrgLogin('')
+        setSearchQuery('')
+        setSearchResults([])
+        setSearchTotal(0)
+        setSearchPage(1)
+        setSearchError('')
+        setView('settings')
+        try { window.dispatchEvent(new Event('ghc-logout')) } catch (error) {}
       }, [])
 
       useEffect(() => subscribeRefresh(() => {
@@ -2822,7 +2860,7 @@ window.__ModuleLoader__.load({
                 onRefresh: () => loadNotifications(true),
               })
             : view === 'settings'
-            ? h(Settings, { status, onSaveToken: saveToken, onRefresh: () => { loadStatus(); loadSummary(true); loadNotifications(true) }, onBack: () => setView('overview') })
+            ? h(Settings, { status, onSaveToken: saveToken, onRefresh: () => { loadStatus(); loadSummary(true); loadNotifications(true) }, onLoggedOut: logout, onBack: () => setView('overview') })
             : view === 'search'
               ? h(SearchView, {
                   query: searchQuery,

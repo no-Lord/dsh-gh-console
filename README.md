@@ -10,6 +10,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 ![README 预览](docs/readme.png)
 
+- 退出登录：解除 Token 等同于退出登录 —— 解除时清空客户端 summary / 状态 / 仓库详情 / 搜索 / 通知 / 胶囊 / README 缓存，顶栏不再显示旧账号头像和用户名，胶囊隐藏，回到未连接状态
 - 解除 Token：设置页状态行新增「解除 Token」按钮（仅凭据库连接的 Token 显示）；确认弹窗后调用 `DELETE /github-console/api/token` 删除 DSH 凭据库中的 dsh-github/token 记录，清空各类缓存并刷新状态为未连接；环境变量 Token 不受影响
 - 控制台内弹窗：账号弹窗改为覆盖控制台面板内部（不再遮住整个 DSH 窗口）；「如何获取 token」步骤和「打开 GitHub 令牌设置页」按钮移入弹窗内
 - 账号弹窗：设置页不再常驻 Token 输入框 —— 状态行右侧的「切换账号」按钮（未连接时显示「设置 Token」）会打开弹窗输入 Token；首次连接与切换账号共用同一个弹窗，验证通过后自动关闭并刷新数据
@@ -25,7 +26,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.27/dsh-github-console-0.1.27.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.28/dsh-github-console-0.1.28.tgz
 
 ### 配置 token
 
