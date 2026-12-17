@@ -20,7 +20,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.14/dsh-github-console-0.1.14.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.15/dsh-github-console-0.1.15.tgz
 
 ### 配置 token
 

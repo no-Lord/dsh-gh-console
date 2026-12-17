@@ -483,15 +483,17 @@ window.__ModuleLoader__.load({
 
     const README_CACHE = new Map()
     const README_INFLIGHT = new Map()
-    const fetchReadme = (fullName, ref, raw) => {
+    const fetchReadme = (fullName, ref, raw, path) => {
       if (!fullName) return Promise.resolve(null)
-      const cacheKey = fullName + (raw ? '|raw' : '')
+      const cacheKey = fullName + (raw ? '|raw' : '') + (path ? '|' + path : '')
       if (README_INFLIGHT.has(cacheKey)) return README_INFLIGHT.get(cacheKey)
       const task = (async () => {
         try {
-          const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : '') + (raw ? '&raw=1' : ''))
-          README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data })
-          window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data } }))
+          const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : '') + (raw ? '&raw=1' : '') + (path ? '&path=' + encodeURIComponent(path) : ''))
+          if (!path) {
+            README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data })
+            window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data } }))
+          }
           return data
         } catch (error) {
           return { exists: false, failed: true, message: (error && error.message) || 'README 加载失败' }
@@ -1391,10 +1393,19 @@ window.__ModuleLoader__.load({
         if (!clean) return
         setReadmePath(clean)
         setReadme({ loading: true, text: '', name: '', error: '' })
-        request('/tree?repo=' + encodeURIComponent(repoName) + '&ref=' + encodeURIComponent((data.repo && data.repo.defaultBranch) || 'main') + '&path=' + encodeURIComponent(clean)).then((file) => {
-          if (!file || file.type !== 'file') { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
-          setReadme({ loading: false, text: file.content || '', name: file.name || clean, truncated: !!file.truncated, error: file.binary ? 'BINARY' : (file.tooLarge && !file.content ? 'LOAD_ERROR' : '') })
-        }).catch(() => { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }) })
+        const ref = (data.repo && data.repo.defaultBranch) || 'main'
+        fetchReadme(repoName, ref, false, clean).then((res) => {
+          if (!res || res.failed) { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
+          if (!res.exists) { setReadme({ loading: false, text: '', name: '', error: 'NO_README' }); return }
+          if (res.tooLarge && !res.text) {
+            fetchReadme(repoName, ref, true, clean).then((full) => {
+              if (!full || full.failed) { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
+              setReadme({ loading: false, text: full.text || '', name: full.name || clean, truncated: !!full.truncated, error: full.binary ? 'BINARY' : '' })
+            })
+            return
+          }
+          setReadme({ loading: false, text: res.text || '', name: res.name || clean, truncated: !!res.truncated, error: res.binary ? 'BINARY' : '' })
+        })
       }
 
       const openReadmeLink = (url) => {
