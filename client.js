@@ -527,12 +527,35 @@ window.__ModuleLoader__.load({
       if (readmePersistTimer) { clearTimeout(readmePersistTimer); readmePersistTimer = null }
       try { localStorage.removeItem(README_STORE_KEY) } catch (error) {}
     }
+    const writeReadmeToHost = (repo, lang, path, entry) => {
+      try {
+        const data = entry && entry.data
+        if (!data || !data.exists || (!data.text && !data.binary)) return
+        request('/readme-cache', {
+          method: 'POST',
+          body: JSON.stringify({
+            repo, lang, path: path || '',
+            entry: {
+              name: data.name || '',
+              text: data.text || '',
+              truncated: !!data.truncated,
+              binary: !!data.binary,
+              exists: data.exists !== false,
+              tooLarge: !!data.tooLarge,
+              pushedAt: (entry && entry.pushedAt) || '',
+              at: (entry && entry.at) || Date.now(),
+            },
+          }),
+        }).catch(() => {})
+      } catch (error) {}
+    }
     const setReadmePushedAt = (repo, lang, path, pushedAt) => {
       const key = readmePersistKey(repo, lang, path || '')
       const entry = README_PERSIST.get(key)
       if (entry) {
         entry.pushedAt = pushedAt
         saveReadmePersist()
+        writeReadmeToHost(repo, lang, path || '', entry)
       }
       if (!path && lang === LANG) {
         const mem = README_CACHE.get(repo)
@@ -550,6 +573,20 @@ window.__ModuleLoader__.load({
     if (typeof window !== 'undefined') {
       window.addEventListener('ghc-lang-change', () => { hydrateReadmeCache() })
     }
+    try {
+      request('/readme-cache').then((out) => {
+        if (!out || !Array.isArray(out.entries)) return
+        let changed = false
+        for (const item of out.entries) {
+          if (!item || !item.repo || !item.lang) continue
+          const key = readmePersistKey(item.repo, item.lang, item.path || '')
+          if (README_PERSIST.has(key)) continue
+          README_PERSIST.set(key, { at: item.at || 0, data: { exists: item.exists !== false, name: item.name || 'README.md', text: item.text || '', binary: !!item.binary, truncated: !!item.truncated, tooLarge: !!item.tooLarge, path: item.path || '' }, pushedAt: item.pushedAt || '' })
+          changed = true
+        }
+        if (changed) hydrateReadmeCache()
+      }).catch(() => {})
+    } catch (error) {}
     const fetchReadme = (fullName, ref, raw, path) => {
       if (!fullName) return Promise.resolve(null)
       const lang = LANG
@@ -568,8 +605,10 @@ window.__ModuleLoader__.load({
             README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data: merged, pushedAt: prevEntry ? prevEntry.pushedAt : undefined })
             const pkey = readmePersistKey(fullName, lang, '')
             const prevPersist = README_PERSIST.get(pkey)
-            README_PERSIST.set(pkey, { at: Date.now(), data: merged, pushedAt: prevEntry && prevEntry.pushedAt ? prevEntry.pushedAt : (prevPersist ? prevPersist.pushedAt : undefined) })
+            const nextEntry = { at: Date.now(), data: merged, pushedAt: prevEntry && prevEntry.pushedAt ? prevEntry.pushedAt : (prevPersist ? prevPersist.pushedAt : undefined) }
+            README_PERSIST.set(pkey, nextEntry)
             saveReadmePersist()
+            writeReadmeToHost(fullName, lang, '', nextEntry)
             window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data: merged } }))
             return merged
           }
@@ -580,8 +619,10 @@ window.__ModuleLoader__.load({
             if (data && data.tooLarge && !data.text && prevPersist && prevPersist.data && prevPersist.data.text) {
               merged = { ...data, text: prevPersist.data.text, truncated: !!prevPersist.data.truncated }
             }
-            README_PERSIST.set(pkey, { at: Date.now(), data: merged, pushedAt: prevPersist ? prevPersist.pushedAt : undefined })
+            const nextEntry = { at: Date.now(), data: merged, pushedAt: prevPersist ? prevPersist.pushedAt : undefined }
+            README_PERSIST.set(pkey, nextEntry)
             saveReadmePersist()
+            writeReadmeToHost(fullName, lang, path, nextEntry)
             return merged
           }
         } catch (error) {
@@ -2281,8 +2322,8 @@ window.__ModuleLoader__.load({
           cacheMsg ? div({ className: cacheMsg === '已保存' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, cacheMsg) : null,
           readmeCacheCount
             ? h('div', { className: 'ghc-hint' }, LANG === 'en'
-              ? 'README local cache: ' + readmeCacheCount + ' entries · ~' + fmtSize(readmeCacheChars * 3) + ' (cleared with the cache)'
-              : 'README 本地缓存：' + readmeCacheCount + ' 条 · 约 ' + fmtSize(readmeCacheChars * 3) + '（清理缓存时一并清除）')
+              ? 'README cache: ' + readmeCacheCount + ' entries (included above; cleared with the cache)'
+              : 'README 缓存：' + readmeCacheCount + ' 条（已计入上方用量，清理缓存时一并清除）')
             : null,
           h('div', { className: 'ghc-hint' }, '按 commit SHA 缓存；超过上限自动删除最久未访问的文件；关闭磁盘缓存会清理已有缓存。'),
         ),
@@ -2344,6 +2385,7 @@ window.__ModuleLoader__.load({
         const id = window.setInterval(() => setClock(Date.now()), 1000)
         return () => window.clearInterval(id)
       }, [])
+
 
       const [, setLangTick] = useState(0)
 
@@ -2639,11 +2681,11 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'ghc-root' },
         h('div', { className: 'ghc-head' },
           account && account.avatarUrl
-            ? h('img', { className: 'ghc-avatar', src: account.avatarUrl, alt: account.login, title: '查看我的仓库', style: { cursor: 'pointer' }, onClick: () => { setView('me'); setOrgLogin('') } })
-            : h('div', { className: 'ghc-avatar', style: account ? { cursor: 'pointer' } : undefined, onClick: account ? () => { setView('me'); setOrgLogin('') } : undefined }),
+            ? h('img', { className: 'ghc-avatar', src: account.avatarUrl, alt: account.login, title: '在 GitHub 打开我的主页', style: { cursor: 'pointer' }, onClick: () => openExternal(account.htmlUrl) })
+            : h('div', { className: 'ghc-avatar', style: account ? { cursor: 'pointer' } : undefined, onClick: account ? () => openExternal(account.htmlUrl) : undefined }),
           h('div', { className: 'ghc-head-main' },
             account
-              ? h('button', { className: 'ghc-title ghc-title-btn', title: '查看我的仓库', onClick: () => { setView('me'); setOrgLogin('') } }, account.name || '@' + account.login)
+              ? h('button', { className: 'ghc-title ghc-title-btn', title: '在 GitHub 打开我的主页', onClick: () => openExternal(account.htmlUrl) }, account.name || '@' + account.login)
               : h('div', { className: 'ghc-title' }, 'GitHub 控制台'),
             h('div', { className: 'ghc-sub' },
               account
@@ -2730,15 +2772,6 @@ window.__ModuleLoader__.load({
                   error: searchError,
                   onOpenRepo: (fullName) => openRepo(fullName, 'search'),
                   onLoadMore: (q, pg, t) => loadSearch(q, pg, t),
-                })
-              : view === 'me'
-              ? h(OrgView, {
-                  org: account ? { login: account.login, name: account.name || account.login, avatarUrl: account.avatarUrl, description: '', location: '', url: account.htmlUrl } : null,
-                  repos: account && summary ? summary.repos.filter((repo) => repo.owner === account.login) : [],
-                  onBack: () => setView('overview'),
-                  onOpenRepo: (fullName) => openRepo(fullName, 'me'),
-                  onRefresh: refresh,
-                  isSelf: true,
                 })
               : view === 'org'
               ? h(OrgView, {

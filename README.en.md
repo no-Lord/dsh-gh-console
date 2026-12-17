@@ -18,7 +18,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.19/dsh-github-console-0.1.19.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.20/dsh-github-console-0.1.20.tgz
 
 ### Token
 
@@ -58,9 +58,9 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Repository list: local filter, sort by recent push / stars / issues / name, public/private filter, explicit Public/Private badges
 - README images: `![alt](path)`, HTML `<img>` tags and badge links render as real images; relative repo paths load through the token-authenticated `/github-console/api/image` proxy (works for private repos, 20 MB per image), external images load directly
 - README prefetch scope: panel load / auto refresh prefetches READMEs for all visible repositories; when there are more than 50, only the 50 most recently pushed are prefetched (background, 4 at a time)
-- Cache management: the local README cache is counted in the File cache card and cleared together with Clear cache or when disk cache is disabled
+- Cache management: README cache entries are also written to the host disk cache (CACHE_ROOT/readme/) and counted in the File cache usage/files; Clear cache or disabling disk cache removes them along with the directory, and the browser local cache is cleared too
 - Settings: the card is now titled 自动刷新 (Auto refresh), the Off option is 不自动刷新, and the Refresh now button is gone
-- Own repos home: clicking the avatar or username at the top left opens your own repositories list
+- Profile link: clicking the avatar or username at the top left opens your GitHub profile in the browser
 - Persistent README cache: READMEs (including language variants like README.zh.md / README.md) are stored in localStorage keyed by repo+language+path, so they show instantly after a page reload, on reopening a repo, or when switching between previously loaded languages
 - README cache: loaded READMEs are cached per repo with the repo's pushedAt; reopening an unchanged repo reuses the cache without refetching; manual refresh or a new push triggers a reload; README prefetch no longer wipes cached text for large files
 - README languages: when a repo has variants like README.zh.md / README.en.md, the one matching the console language (Chinese / English) is shown by default; switching the console language reloads the matching README
