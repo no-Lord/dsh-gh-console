@@ -8,6 +8,8 @@ A GitHub console for the DeepSeek Harness (DSH) right sidebar: account / org / r
 
 ![Settings](docs/en-settings.png)
 
+- Replacing the token: a new token is validated against GitHub `/user` before it is saved; on success all caches (summary / repo / tree / notifications / README) are cleared and data is reloaded; a failed validation does not overwrite the old token
+
 ## Install
 
 Requires DSH 0.2.x (verified on 0.2.2-rc.5) and Node >= 22.
@@ -18,7 +20,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.22/dsh-github-console-0.1.22.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.23/dsh-github-console-0.1.23.tgz
 
 ### Token
 

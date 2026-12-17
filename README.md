@@ -10,6 +10,8 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 ![README 预览](docs/readme.png)
 
+- 更换 Token：设置页保存新 Token 时，先用它调用 GitHub `/user` 验证；验证通过才写入凭据库并清空 summary / repo / tree / 通知 / README 缓存、重新加载数据；验证失败不会覆盖旧 Token
+
 ## 安装
 
 前置：DSH 0.2.x（在 0.2.2-rc.5 上验证）、Node >= 22。
@@ -20,7 +22,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.22/dsh-github-console-0.1.22.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.23/dsh-github-console-0.1.23.tgz
 
 ### 配置 token
 

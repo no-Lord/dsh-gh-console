@@ -2165,6 +2165,8 @@ window.__ModuleLoader__.load({
         try {
           await onSaveToken(token.trim())
           setToken('')
+          clearReadmeCache()
+          if (onRefresh) onRefresh()
           setMessage('已保存，并验证通过')
         } catch (error) {
           setMessage(error.message)
@@ -2763,7 +2765,7 @@ window.__ModuleLoader__.load({
                 onRefresh: () => loadNotifications(true),
               })
             : view === 'settings'
-            ? h(Settings, { status, onSaveToken: saveToken, onRefresh: () => { loadStatus(); loadSummary(true) }, onBack: () => setView('overview') })
+            ? h(Settings, { status, onSaveToken: saveToken, onRefresh: () => { loadStatus(); loadSummary(true); loadNotifications(true) }, onBack: () => setView('overview') })
             : view === 'search'
               ? h(SearchView, {
                   query: searchQuery,
