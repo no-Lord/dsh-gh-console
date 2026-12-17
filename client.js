@@ -98,6 +98,10 @@ window.__ModuleLoader__.load({
       '立即刷新': 'Refresh now',
       '自动刷新': 'Auto refresh',
       '不自动刷新': 'Off',
+      '切换账号': 'Switch account',
+      '设置 Token': 'Set token',
+      '设置 GitHub Token': 'Set GitHub token',
+      '保存并验证': 'Save & verify',
       '控制台、悬浮窗和通知共用这个计时器，默认 1 小时；修改后会重置倒计时。': 'One shared timer for the console, capsule and notifications. Defaults to 1 hour; changing it resets the countdown.',
       '立即检查': 'Check now',
       '不检查': 'Off',
@@ -2093,6 +2097,7 @@ window.__ModuleLoader__.load({
       const [token, setToken] = useState('')
       const [busy, setBusy] = useState(false)
       const [message, setMessage] = useState('')
+      const [tokenModal, setTokenModal] = useState(false)
       const [showCodeOption, setShowCodeOption] = useState(codeEnabled())
       const [refreshMins, setRefreshMins] = useState(refreshMinutes())
       const [versionInfo, setVersionInfo] = useState(null)
@@ -2159,7 +2164,7 @@ window.__ModuleLoader__.load({
       }
 
       const save = async () => {
-        if (!token.trim()) return
+        if (!token.trim()) { setMessage('请输入 GitHub Token'); return }
         setBusy(true)
         setMessage('')
         try {
@@ -2168,6 +2173,7 @@ window.__ModuleLoader__.load({
           clearReadmeCache()
           if (onRefresh) onRefresh()
           setMessage('已保存，并验证通过')
+          setTokenModal(false)
         } catch (error) {
           setMessage(error.message)
         } finally {
@@ -2193,6 +2199,30 @@ window.__ModuleLoader__.load({
         h('button', { className: 'ghc-back', onClick: onBack },
           h(Icon, { name: 'back' }), ' 返回仓库列表'),
 
+        tokenModal
+          ? h(Modal, {
+              title: connected ? '切换账号' : '设置 GitHub Token',
+              onClose: () => { if (!busy) { setTokenModal(false); setToken(''); setMessage('') } },
+              onOk: save,
+              okText: '保存并验证',
+              busy: busy,
+            },
+              h('div', { className: 'ghc-field' },
+                h('label', null, 'GitHub Token'),
+                h('input', {
+                  className: 'ghc-input',
+                  value: token,
+                  autoFocus: true,
+                  placeholder: 'ghp_… 或 github_pat_…',
+                  onChange: (e) => setToken(e.target.value),
+                  onKeyDown: (e) => { if (e.key === 'Enter' && token.trim() && !busy) save() },
+                }),
+              ),
+              message ? div({ className: message === '已保存，并验证通过' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
+              h('div', { className: 'ghc-hint' }, 'Token 只保存在 DSH 的 credential store（dsh-github/token），保存前会先调用 GitHub 验证。'),
+            )
+          : null,
+
         h('div', { className: 'ghc-card' },
           h('div', { className: 'ghc-card-title' }, '连接'),
           h('div', { className: 'ghc-field' },
@@ -2202,19 +2232,7 @@ window.__ModuleLoader__.load({
               span(null, connected ? '已连接 @' + accountLogin : '未连接'),
               source ? span({ className: 'ghc-muted' }, '· ') : null,
               source ? span({ className: 'ghc-muted' }, '来源：' + source) : null,
-            ),
-          ),
-          h('div', { className: 'ghc-field' },
-            span({ className: 'ghc-field-label' }, 'Token'),
-            div({ className: 'ghc-field-body' },
-              h('input', {
-                className: 'ghc-input',
-                value: token,
-                placeholder: 'ghp_… 或 github_pat_…',
-                onChange: (e) => setToken(e.target.value),
-                onKeyDown: (e) => { if (e.key === 'Enter') save() },
-              }),
-              h('button', { className: 'ghc-btn purple small', onClick: save, disabled: busy || !token.trim() }, busy ? '保存中…' : '保存'),
+              h('button', { className: 'ghc-btn purple small', style: { marginLeft: 'auto' }, onClick: () => { setToken(''); setMessage(''); setTokenModal(true) } }, connected ? '切换账号' : '设置 Token'),
             ),
           ),
           message ? div({ className: message === '已保存，并验证通过' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
@@ -2393,6 +2411,7 @@ window.__ModuleLoader__.load({
         const id = window.setInterval(() => setClock(Date.now()), 1000)
         return () => window.clearInterval(id)
       }, [])
+
 
 
       const [, setLangTick] = useState(0)
