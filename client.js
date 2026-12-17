@@ -416,7 +416,7 @@ window.__ModuleLoader__.load({
         style.id = 'ghc-style'
         document.head.appendChild(style)
       }
-      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
+      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
     }
 
     const fmtNum = (n) => (typeof n === 'number' ? (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) : '—')
@@ -1140,23 +1140,80 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Markdown({ text, onLink }) {
-      const source = String(text || '').replace(/\r\n?/g, '\n')
+    function ReadmeImage({ src, direct, alt }) {
+      const [state, setState] = useState({ url: '', failed: false })
+      useEffect(() => {
+        if (direct) {
+          setState({ url: src, failed: false })
+          return undefined
+        }
+        let alive = true
+        let objectUrl = ''
+        setState({ url: '', failed: false })
+        fetch(src, { headers: { 'x-ghc-client': '1' } }).then(async (response) => {
+          if (!response.ok) throw new Error('HTTP ' + response.status)
+          const blob = await response.blob()
+          if (!alive) return
+          objectUrl = URL.createObjectURL(blob)
+          setState({ url: objectUrl, failed: false })
+        }).catch(() => {
+          if (alive) setState({ url: '', failed: true })
+        })
+        return () => {
+          alive = false
+          if (objectUrl) URL.revokeObjectURL(objectUrl)
+        }
+      }, [src, direct])
+      if (state.failed) return h('span', { className: 'ghc-md-img' }, '[图片加载失败: ' + (alt || '图片') + ']')
+      if (!state.url) return h('span', { className: 'ghc-md-img' }, '[图片: ' + (alt || '加载中…') + ']')
+      return h('img', { className: 'ghc-md-img-el', src: state.url, alt: alt || '', loading: 'lazy' })
+    }
+
+    function Markdown({ text, onLink, resolveImage }) {
+      const source = String(text || '').replace(/\r\n?/g, '\n').replace(/<img\b[^>]*>/gi, (tag) => {
+        const srcMatch = tag.match(/src\s*=\s*["']([^"']+)["']/i)
+        if (!srcMatch) return tag
+        const altMatch = tag.match(/alt\s*=\s*["']([^"']*)["']/i)
+        return '![' + (altMatch ? altMatch[1] : '') + '](' + srcMatch[1] + ')'
+      })
       const lines = source.split('\n')
       const nodes = []
       let i = 0
       const inline = (str, key) => {
         const out = []
-        const re = /(\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60|!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\))/g
+        const re = /(\[!\[[^\]\n]*\]\([^)\n]+\)\]\([^)\n]+\)|\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60|!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\))/g
         let last = 0
         let m
         let k = 0
         while ((m = re.exec(str))) {
           if (m.index > last) out.push(str.slice(last, m.index))
           const tok = m[0]
+          if (tok.startsWith('[![')) {
+            const lm = tok.match(/^\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)$/)
+            if (lm) {
+              const imgUrl = lm[2].replace(/\s+["'][^"']*["']\s*$/, '')
+              const resolved = resolveImage ? resolveImage(imgUrl) : null
+              const inner = resolved
+                ? h(ReadmeImage, { key: key + 'li' + k, src: resolved.src, direct: resolved.direct, alt: lm[1] })
+                : h('span', { className: 'ghc-md-img' }, '[图片: ' + lm[1] + ']')
+              out.push(h('span', { key: key + 'lw' + k++, className: 'ghc-md-linkwrap', title: lm[3], onClick: () => (onLink ? onLink(lm[3]) : openExternal(lm[3])) }, inner))
+            } else {
+              out.push(tok)
+            }
+            last = m.index + tok.length
+            continue
+          }
           if (tok.startsWith('**')) out.push(h('b', { key: key + 'b' + k++ }, tok.slice(2, -2)))
           else if (tok.startsWith('\x60')) out.push(h('code', { key: key + 'c' + k++, className: 'ghc-md-code' }, tok.slice(1, -1)))
-          else if (tok.startsWith('![')) out.push(h('span', { key: key + 'i' + k++, className: 'ghc-md-img' }, '[图片: ' + tok.slice(2, tok.indexOf(']')) + ']'))
+          else if (tok.startsWith('![')) {
+            const im = tok.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
+            const imgUrl = im ? im[2].replace(/\s+["'][^"']*["']\s*$/, '') : ''
+            const altText = im ? im[1] : ''
+            const resolved = imgUrl && resolveImage ? resolveImage(imgUrl) : null
+            out.push(resolved
+              ? h(ReadmeImage, { key: key + 'i' + k++, src: resolved.src, direct: resolved.direct, alt: altText })
+              : h('span', { key: key + 'i' + k++, className: 'ghc-md-img' }, '[图片: ' + altText + ']'))
+          }
           else {
             const label = tok.slice(1, tok.indexOf(']'))
             const url = tok.slice(tok.indexOf('](') + 2, -1)
@@ -1352,6 +1409,27 @@ window.__ModuleLoader__.load({
         const rel = cleanPath.replace(/^\.\//, '').replace(/^\/+/, '')
         const branchName = (data.repo && data.repo.defaultBranch) || 'main'
         openExternal(repo.htmlUrl.replace(/\/+$/, '') + '/blob/' + encodeURIComponent(branchName) + '/' + rel.split('/').map(encodeURIComponent).join('/'))
+      }
+
+      const resolveReadmeImage = (url) => {
+        if (!url) return null
+        const href = String(url).trim()
+        if (!href) return null
+        if (/^data:image\//i.test(href) || /^https?:\/\//i.test(href)) return { src: href, direct: true }
+        if (/^(mailto:|#)/i.test(href)) return null
+        let clean = href.split('#')[0].split('?')[0]
+        try { clean = decodeURIComponent(clean) } catch (error) {}
+        const baseDir = readmePath && readmePath.indexOf('/') >= 0 ? readmePath.slice(0, readmePath.lastIndexOf('/') + 1) : ''
+        const stack = []
+        for (const segment of (baseDir + clean).split('/')) {
+          if (!segment || segment === '.') continue
+          if (segment === '..') stack.pop()
+          else stack.push(segment)
+        }
+        const imagePath = stack.join('/')
+        if (!imagePath) return null
+        const branchName = (data.repo && data.repo.defaultBranch) || 'main'
+        return { src: API + '/image?repo=' + encodeURIComponent(repoName) + '&ref=' + encodeURIComponent(branchName) + '&path=' + encodeURIComponent(imagePath), direct: false }
       }
 
       const reloadReadme = () => {
@@ -1608,7 +1686,7 @@ window.__ModuleLoader__.load({
                             h('button', { className: 'ghc-btn blue small', style: { marginLeft: 'auto' }, onClick: () => openExternal(repo.htmlUrl) }, '在 GitHub 打开'),
                           ),
                           readme.truncated ? h('div', { className: 'ghc-md-trunc' }, 'README 较大，仅显示前 30 万字符 · 可在 GitHub 查看全文') : null,
-                          h(Markdown, { text: readme.text, onLink: openReadmeLink }),
+                          h(Markdown, { text: readme.text, onLink: openReadmeLink, resolveImage: resolveReadmeImage }),
                         )
                       : h('div', { className: 'ghc-empty' }, readme.error === 'BINARY' ? 'README 是二进制文件' : '这个仓库没有 README（自述文件）', h('button', { className: 'ghc-btn small', style: { marginLeft: 8 }, onClick: reloadReadme }, '重新检查')),
             )

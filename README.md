@@ -20,7 +20,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.13/dsh-github-console-0.1.13.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.14/dsh-github-console-0.1.14.tgz
 
 ### 配置 token
 
@@ -58,6 +58,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 - 组织页：点击组织名称进入组织页，显示组织信息、仓库数、该组织下的仓库列表，可打开组织主页
 - GitHub 全站搜索：顶栏下方常驻搜索栏，支持 仓库 / Issues / 用户 / 代码 四种类型，按 star 排序搜任意公开仓库（支持 language:/stars: 等 GitHub 语法），点结果直接看 issue/PR
 - 仓库列表：本地搜索、按最近推送 / star / issue 数 / 名称排序，公开/私有过滤
+- 自述图片：README 里的 `![alt](path)`、HTML `<img>` 和徽章链接会直接显示图片；仓库内相对路径经带 token 的 `/github-console/api/image` 代理加载（私有仓库可用，单图上限 20MB），外链图片直接加载
 - 自述内切换：README 里的相对 Markdown 链接（如 English / 简体中文）点击直接在面板内加载，不跳浏览器
 - 大 README：超过 1 MB 的自述（如 awesome 列表）会按需通过 raw 接口加载并显示前 30 万字符
 - 自述缓存：面板打开 / 自动刷新 / 手动刷新时预取前 8 个仓库及已看过的仓库 README；再次打开直接显示，后台校验更新
