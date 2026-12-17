@@ -406,7 +406,7 @@ window.__ModuleLoader__.load({
 
     const HEADICON_CSS = ".ghc-head .ghc-iconbtn { padding: 5px; }\n.ghc-head .ghc-iconbtn svg { width: 19px; height: 19px; }\n"
 
-    const README_CSS = ".ghc-readme-card { border: 1px solid rgba(127,127,127,.18); border-radius: 12px; padding: 10px 12px; background: var(--dsw-alias-bg-layer-1, #fff); }\n.ghc-readme-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(127,127,127,.14); }\n.ghc-readme-name { font-weight: 600; font-size: 12px; }\n.ghc-markdown { font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }\n.ghc-md-h { font-weight: 700; margin: 14px 0 6px; line-height: 1.35; }\n.ghc-md-h1 { font-size: 18px; border-bottom: 1px solid rgba(127,127,127,.18); padding-bottom: 6px; }\n.ghc-md-h2 { font-size: 15.5px; }\n.ghc-md-h3, .ghc-md-h4 { font-size: 13.5px; }\n.ghc-md-p { margin: 6px 0; }\n.ghc-md-ul { margin: 4px 0 8px; padding-left: 20px; }\n.ghc-md-ul li { margin: 3px 0; }\n.ghc-md-pre { background: rgba(127,127,127,.10); border: 1px solid rgba(127,127,127,.18); border-radius: 8px; padding: 8px 10px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.55; white-space: pre; }\n.ghc-md-code { background: rgba(127,127,127,.14); border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }\n.ghc-md-hr { border: 0; border-top: 1px solid rgba(127,127,127,.2); margin: 12px 0; }\n.ghc-md-table { overflow-x: auto; margin: 6px 0; }\n.ghc-md-tr { display: flex; border-bottom: 1px solid rgba(127,127,127,.12); }\n.ghc-md-th { font-weight: 700; }\n.ghc-md-td { flex: 1; padding: 4px 8px; min-width: 90px; font-size: 11.5px; }\n.ghc-md-quote { border-left: 3px solid rgba(127,127,127,.3); padding-left: 8px; margin: 6px 0; color: var(--dsw-alias-label-secondary, #5B6270); }\n.ghc-md-img { color: var(--dsw-alias-label-secondary, #5B6270); font-size: 11px; }\n"
+    const README_CSS = ".ghc-readme-card { border: 1px solid rgba(127,127,127,.18); border-radius: 12px; padding: 10px 12px; background: var(--dsw-alias-bg-layer-1, #fff); }\n.ghc-readme-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(127,127,127,.14); }\n.ghc-readme-name { font-weight: 600; font-size: 12px; }\n.ghc-markdown { font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }\n.ghc-md-h { font-weight: 700; margin: 14px 0 6px; line-height: 1.35; }\n.ghc-md-h1 { font-size: 18px; border-bottom: 1px solid rgba(127,127,127,.18); padding-bottom: 6px; }\n.ghc-md-h2 { font-size: 15.5px; }\n.ghc-md-h3, .ghc-md-h4 { font-size: 13.5px; }\n.ghc-md-p { margin: 6px 0; }\n.ghc-md-ul { margin: 4px 0 8px; padding-left: 20px; }\n.ghc-md-ul li { margin: 3px 0; }\n.ghc-md-pre { background: rgba(127,127,127,.10); border: 1px solid rgba(127,127,127,.18); border-radius: 8px; padding: 8px 10px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.55; white-space: pre; }\n.ghc-md-code { background: rgba(127,127,127,.14); border-radius: 4px; padding: 0 4px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }\n.ghc-md-hr { border: 0; border-top: 1px solid rgba(127,127,127,.2); margin: 12px 0; }\n.ghc-md-table { overflow-x: auto; margin: 6px 0; }\n.ghc-md-tr { display: flex; border-bottom: 1px solid rgba(127,127,127,.12); }\n.ghc-md-th { font-weight: 700; }\n.ghc-md-td { flex: 1; padding: 4px 8px; min-width: 90px; font-size: 11.5px; }\n.ghc-md-quote { border-left: 3px solid rgba(127,127,127,.3); padding-left: 8px; margin: 6px 0; color: var(--dsw-alias-label-secondary, #5B6270); }\n.ghc-md-trunc { font-size: 11px; color: var(--dsw-alias-label-secondary, #5B6270); margin-bottom: 6px; padding: 4px 8px; border-radius: 6px; background: rgba(127,127,127,.08); } .ghc-md-img { color: var(--dsw-alias-label-secondary, #5B6270); font-size: 11px; }\n"
 
     const ensureStyles = () => {
       let style = document.getElementById('ghc-style')
@@ -482,22 +482,23 @@ window.__ModuleLoader__.load({
 
     const README_CACHE = new Map()
     const README_INFLIGHT = new Map()
-    const fetchReadme = (fullName, ref) => {
+    const fetchReadme = (fullName, ref, raw) => {
       if (!fullName) return Promise.resolve(null)
-      if (README_INFLIGHT.has(fullName)) return README_INFLIGHT.get(fullName)
+      const cacheKey = fullName + (raw ? '|raw' : '')
+      if (README_INFLIGHT.has(cacheKey)) return README_INFLIGHT.get(cacheKey)
       const task = (async () => {
         try {
-          const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : ''))
+          const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : '') + (raw ? '&raw=1' : ''))
           README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data })
           window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data } }))
           return data
         } catch (error) {
           return { exists: false, failed: true, message: (error && error.message) || 'README 加载失败' }
         } finally {
-          README_INFLIGHT.delete(fullName)
+          README_INFLIGHT.delete(cacheKey)
         }
       })()
-      README_INFLIGHT.set(fullName, task)
+      README_INFLIGHT.set(cacheKey, task)
       return task
     }
 
@@ -1283,36 +1284,49 @@ window.__ModuleLoader__.load({
         return entries.find((e) => e.type === 'file' && /^readme/i.test(e.name || '')) || null
       }
 
+      const applyReadme = (res, guard) => {
+        if (guard && !guard()) return
+        if (!res || res.failed) {
+          setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' })
+          return
+        }
+        if (!res.exists) {
+          setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
+          return
+        }
+        if (res.tooLarge && !res.text) {
+          setReadme({ loading: true, text: '', name: '', error: '' })
+          fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main', true).then((full) => {
+            if (guard && !guard()) return
+            if (!full || full.failed) {
+              setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' })
+              return
+            }
+            setReadme({ loading: false, text: full.text || '', name: full.name || res.name || 'README.md', truncated: !!full.truncated, error: full.binary ? 'BINARY' : '' })
+          })
+          return
+        }
+        setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', truncated: !!res.truncated, error: res.binary ? 'BINARY' : '' })
+      }
+
       useEffect(() => {
         if (!repoName) return
         let alive = true
         const cached = README_CACHE.get(repoName)
         const cachedData = cached && cached.data
-        if (cachedData && cachedData.exists) {
-          setReadme({ loading: false, text: cachedData.text || '', name: cachedData.name || 'README.md', error: cachedData.binary ? 'BINARY' : '' })
+        if (cachedData && cachedData.exists && cachedData.text) {
+          setReadme({ loading: false, text: cachedData.text || '', name: cachedData.name || 'README.md', truncated: !!cachedData.truncated, error: cachedData.binary ? 'BINARY' : '' })
         } else {
           setReadme({ loading: true, text: '', name: '', error: '' })
         }
-        fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => {
-          if (!alive) return
-          if (!res || res.failed) {
-            setReadme((prev) => (prev && prev.text ? prev : { loading: false, text: '', name: '', error: 'LOAD_ERROR' }))
-            return
-          }
-          if (res.exists) setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', error: res.binary ? 'BINARY' : '' })
-          else setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
-        })
+        fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => applyReadme(res, () => alive))
         return () => { alive = false }
       }, [repoName])
 
       const reloadReadme = () => {
         if (!repoName) return
         setReadme({ loading: true, text: '', name: '', error: '' })
-        fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => {
-          if (!res || res.failed) { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
-          if (res.exists) setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', error: res.binary ? 'BINARY' : '' })
-          else setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
-        })
+        fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => applyReadme(res))
       }
 
       useEffect(() => {
@@ -1320,8 +1334,8 @@ window.__ModuleLoader__.load({
           const detail = event && event.detail
           if (!detail || detail.repo !== repoName || !detail.data) return
           const d = detail.data
-          if (d.exists) setReadme({ loading: false, text: d.text || '', name: d.name || 'README.md', error: d.binary ? 'BINARY' : '' })
-          else setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
+          if (!d.exists) { setReadme({ loading: false, text: '', name: '', error: 'NO_README' }); return }
+          if (d.text) setReadme({ loading: false, text: d.text, name: d.name || 'README.md', truncated: !!d.truncated, error: d.binary ? 'BINARY' : '' })
         }
         window.addEventListener('ghc-readme-data', onReadme)
         return () => window.removeEventListener('ghc-readme-data', onReadme)
@@ -1547,6 +1561,7 @@ window.__ModuleLoader__.load({
                             span({ className: 'ghc-readme-name' }, readme.name || 'README.md'),
                             h('button', { className: 'ghc-btn blue small', style: { marginLeft: 'auto' }, onClick: () => openExternal(repo.htmlUrl) }, '在 GitHub 打开'),
                           ),
+                          readme.truncated ? h('div', { className: 'ghc-md-trunc' }, 'README 较大，仅显示前 30 万字符 · 可在 GitHub 查看全文') : null,
                           h(Markdown, { text: readme.text }),
                         )
                       : h('div', { className: 'ghc-empty' }, readme.error === 'BINARY' ? 'README 是二进制文件' : '这个仓库没有 README（自述文件）', h('button', { className: 'ghc-btn small', style: { marginLeft: 8 }, onClick: reloadReadme }, '重新检查')),
