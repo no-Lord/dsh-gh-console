@@ -477,6 +477,50 @@ window.__ModuleLoader__.load({
       return data
     }
 
+    const README_CACHE = new Map()
+    const README_INFLIGHT = new Map()
+    const fetchReadme = (fullName, ref) => {
+      if (!fullName) return Promise.resolve(null)
+      if (README_INFLIGHT.has(fullName)) return README_INFLIGHT.get(fullName)
+      const task = (async () => {
+        try {
+          const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : ''))
+          README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data })
+          window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data } }))
+          return data
+        } catch (error) {
+          return null
+        } finally {
+          README_INFLIGHT.delete(fullName)
+        }
+      })()
+      README_INFLIGHT.set(fullName, task)
+      return task
+    }
+
+    const prefetchReadmes = (repos) => {
+      try {
+        const now = Date.now()
+        const seen = new Set()
+        const list = Array.isArray(repos) ? repos.slice(0, 8) : []
+        for (const repo of list) {
+          if (!repo || !repo.fullName) continue
+          seen.add(repo.fullName)
+          const cached = README_CACHE.get(repo.fullName)
+          if (cached && now - cached.at < 30000) continue
+          fetchReadme(repo.fullName, repo.defaultBranch || '')
+        }
+        let extra = 0
+        for (const [name, cached] of README_CACHE) {
+          if (seen.has(name)) continue
+          if (now - cached.at < 30000) continue
+          if (extra >= 12) break
+          extra++
+          fetchReadme(name, cached.ref || '')
+        }
+      } catch (error) {}
+    }
+
     const Icon = ({ name, size = 14 }) => {
       const common = { width: size, height: size, viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': 'true' }
       switch (name) {
@@ -1239,28 +1283,31 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!repoName) return
         let alive = true
-        setReadme({ loading: true, text: '', name: '', error: '' })
-        const ref = (data.repo && data.repo.defaultBranch) || 'main'
-        ;(async () => {
-          try {
-            const root = await request('/tree?repo=' + encodeURIComponent(repoName) + '&ref=' + encodeURIComponent(ref) + '&path=')
-            const entry = pickReadme(root.entries || [])
-            if (!entry) {
-              if (alive) setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
-              return
-            }
-            const file = await request('/tree?repo=' + encodeURIComponent(repoName) + '&ref=' + encodeURIComponent(ref) + '&path=' + encodeURIComponent(entry.path))
-            if (!alive) return
-            if (file && file.type === 'file') {
-              setReadme({ loading: false, text: file.content || '', name: file.name || entry.name, error: file.binary ? 'BINARY' : '' })
-            } else {
-              setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
-            }
-          } catch (error) {
-            if (alive) setReadme({ loading: false, text: '', name: '', error: error.message })
-          }
-        })()
+        const cached = README_CACHE.get(repoName)
+        if (cached && cached.data) {
+          const d = cached.data
+          setReadme({ loading: false, text: d.exists ? d.text || '' : '', name: d.exists ? d.name || 'README.md' : '', error: d.exists ? (d.binary ? 'BINARY' : '') : 'NO_README' })
+        } else {
+          setReadme({ loading: true, text: '', name: '', error: '' })
+        }
+        fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => {
+          if (!alive || !res) return
+          if (res.exists) setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', error: res.binary ? 'BINARY' : '' })
+          else setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
+        })
         return () => { alive = false }
+      }, [repoName])
+
+      useEffect(() => {
+        const onReadme = (event) => {
+          const detail = event && event.detail
+          if (!detail || detail.repo !== repoName || !detail.data) return
+          const d = detail.data
+          if (d.exists) setReadme({ loading: false, text: d.text || '', name: d.name || 'README.md', error: d.binary ? 'BINARY' : '' })
+          else setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
+        }
+        window.addEventListener('ghc-readme-data', onReadme)
+        return () => window.removeEventListener('ghc-readme-data', onReadme)
       }, [repoName])
 
       const loadPath = async (targetPath, ref, force) => {
@@ -1459,7 +1506,7 @@ window.__ModuleLoader__.load({
             title: starred ? '取消 Star' : 'Star',
           }, busy === 'star' ? '处理中…' : h(Icon, { name: starred ? 'star-filled' : 'star' }), LANG === 'en' ? (starred ? ' Starred' : ' Star') : (starred ? ' 已 Star' : ' Star')),
           h('button', { className: 'ghc-btn', onClick: run('fork', forkRepo) }, busy === 'fork' ? '处理中…' : h(Icon, { name: 'branch' }), ' Fork'),
-          h('button', { className: 'ghc-btn', onClick: async () => { await onRefresh(); if (tab !== 'files') loadPart(tab, true) }, disabled: !!busy }, h(Icon, { name: 'refresh' }), ' 刷新'),
+          h('button', { className: 'ghc-btn', onClick: async () => { await onRefresh(); if (tab !== 'files') loadPart(tab, true); fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main') }, disabled: !!busy }, h(Icon, { name: 'refresh' }), ' 刷新'),
         ),
         h('div', { className: 'ghc-tabs' },
           ['home', 'files', 'issues', 'pulls', 'actions', 'commits'].map((key) =>
@@ -2058,6 +2105,7 @@ window.__ModuleLoader__.load({
           if (event && event.detail) {
             setSummary(event.detail)
             setSummaryError('')
+            prefetchReadmes(event.detail.repos)
           }
         }
         window.addEventListener('ghc-summary-data', onSummary)
