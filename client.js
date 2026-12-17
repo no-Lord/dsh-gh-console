@@ -111,6 +111,7 @@ window.__ModuleLoader__.load({
       '有新版本': 'update available',
       '源码和问题反馈都在 GitHub。': 'Source code and issue tracker live on GitHub.',
       '检查更新': 'Check for updates',
+      '自述': 'README',
       '首页': 'Home',
       '加载 README…': 'Loading README…',
       '这个仓库没有 README（自述文件）': 'This repository has no README',
@@ -1011,7 +1012,15 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ghc-cap-sec' }, '最近推送'),
           repos.length
             ? repos.map((repo) =>
-                h('button', { key: repo.fullName, className: 'ghc-cap-repo', onClick: () => openExternal(repo.htmlUrl), title: repo.fullName },
+                h('button', {
+                  key: repo.fullName,
+                  className: 'ghc-cap-repo',
+                  title: repo.fullName,
+                  onClick: () => {
+                    try { window.dispatchEvent(new CustomEvent('ghc-open-repo', { detail: repo.fullName })) } catch (error) {}
+                    try { window.__GHC_OPEN_CONSOLE__ && window.__GHC_OPEN_CONSOLE__() } catch (error) {}
+                  },
+                },
                   span({ className: 'ghc-cap-repo-name' }, repo.fullName),
                   span({ className: 'ghc-cap-repo-meta' }, '★' + repo.stars),
                 ),
@@ -1455,7 +1464,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'ghc-tabs' },
           ['home', 'files', 'issues', 'pulls', 'actions', 'commits'].map((key) =>
             h('button', { key, className: 'ghc-tab' + (tab === key ? ' active' : ''), onClick: () => setTab(key) },
-              { home: '首页', files: '文件', issues: 'Issues', pulls: 'PR', actions: 'Actions', commits: '提交' }[key],
+              { home: '自述', files: '文件', issues: 'Issues', pulls: 'PR', actions: 'Actions', commits: '提交' }[key],
             ),
           ),
         ),
@@ -2155,6 +2164,15 @@ window.__ModuleLoader__.load({
         setOrgLogin(login)
         setView('org')
       }
+
+      useEffect(() => {
+        const handler = (event) => {
+          const name = event && event.detail
+          if (typeof name === 'string' && name) openRepo(name, 'overview')
+        }
+        window.addEventListener('ghc-open-repo', handler)
+        return () => window.removeEventListener('ghc-open-repo', handler)
+      }, [summary])
 
       const act = async (kind, payload) => {
         try {
