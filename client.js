@@ -1826,13 +1826,6 @@ window.__ModuleLoader__.load({
       }
 
       const repo = data.repo
-      const readmeFullUrl = (() => {
-        if (readme.htmlUrl) return readme.htmlUrl
-        const branchName = (data.repo && data.repo.defaultBranch) || 'main'
-        const filePath = readmePath || readme.name || ''
-        if (!filePath) return repo.htmlUrl
-        return repo.htmlUrl.replace(/\/+$/, '') + '/blob/' + encodeURIComponent(branchName) + '/' + filePath.split('/').map(encodeURIComponent).join('/')
-      })()
       return div(null,
         h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' 返回仓库列表'),
         h('div', { className: 'ghc-h2' }, repo.fullName),
@@ -1883,7 +1876,7 @@ window.__ModuleLoader__.load({
                           readme.truncated
                             ? h('div', { className: 'ghc-md-more' },
                                 span(null, LANG === 'en' ? 'README truncated: showing the first 300,000 characters. ' : '自述过长，仅显示前 30 万字符。'),
-                                h('button', { className: 'ghc-link ghc-md-more-link', onClick: () => openExternal(readmeFullUrl) }, LANG === 'en' ? 'Open the full README in browser →' : '打开浏览器查看全文 →'),
+                                h('button', { className: 'ghc-link ghc-md-more-link', title: LANG === 'en' ? 'Open the repository page in your browser' : '在浏览器打开仓库首页', onClick: () => openExternal(repo.htmlUrl) }, LANG === 'en' ? 'Open the repository page in browser →' : '打开浏览器查看全文 →'),
                               )
                             : null,
                         )

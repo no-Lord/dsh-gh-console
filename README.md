@@ -20,7 +20,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.21/dsh-github-console-0.1.21.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.22/dsh-github-console-0.1.22.tgz
 
 ### 配置 token
 
@@ -67,7 +67,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 - 自述缓存：已加载的 README 按仓库缓存（记录 pushedAt）；仓库未更新时再次打开直接复用缓存、不再重新请求；手动刷新 / 仓库 push 后才重新拉取；大 README 的预取不会再把已缓存的正文清空
 - 自述多语言：仓库若有 README.zh.md / README.en.md 等语言变体，默认按控制台设置的语言（中/英）自动选择；切换控制台语言会重新加载对应自述
 - 自述内切换：README 里的相对 Markdown 链接（如 English / 简体中文）点击直接在面板内加载，不跳浏览器
-- 截断提示：README 过长被截断时，正文底部显示「自述过长，仅显示前 30 万字符。打开浏览器查看全文 →」，点击用浏览器打开该 README 的 GitHub 页面
+- 截断提示：README 过长被截断时，正文底部显示「自述过长，仅显示前 30 万字符。打开浏览器查看全文 →」，点击用浏览器打开该仓库的 GitHub 首页
 - 大 README：超过 1 MB 的自述（如 awesome 列表）会按需通过 raw 接口加载并显示前 30 万字符
 - 自述缓存：面板打开 / 自动刷新 / 手动刷新时预取前 8 个仓库及已看过的仓库 README；再次打开直接显示，后台校验更新
 - 仓库自述：打开仓库默认进入「自述」页签，自动加载并渲染 README（标题 / 列表 / 代码 / 表格 / 链接）

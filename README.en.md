@@ -18,7 +18,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.21/dsh-github-console-0.1.21.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.22/dsh-github-console-0.1.22.tgz
 
 ### Token
 
@@ -65,7 +65,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - README cache: loaded READMEs are cached per repo with the repo's pushedAt; reopening an unchanged repo reuses the cache without refetching; manual refresh or a new push triggers a reload; README prefetch no longer wipes cached text for large files
 - README languages: when a repo has variants like README.zh.md / README.en.md, the one matching the console language (Chinese / English) is shown by default; switching the console language reloads the matching README
 - Inline README switching: relative Markdown links inside the README (e.g. English / 简体中文) load in the panel instead of opening the browser
-- Truncation notice: when a README is truncated, the bottom shows "README truncated: showing the first 300,000 characters. Open the full README in browser →" linking to the file on GitHub
+- Truncation notice: when a README is truncated, the bottom shows "README truncated: showing the first 300,000 characters. Open the full README in browser →" linking to the repository page on GitHub
 - Large README: files over 1 MB (e.g. awesome lists) are loaded on demand through the raw endpoint and the first 300k characters are shown
 - README cache: opening the panel, auto refresh and manual refresh prefetch READMEs for the first 8 repos plus previously viewed ones; opening a repo shows it instantly and revalidates in the background
 - Repository home: opening a repo lands on the Home tab, which loads and renders the README (headings, lists, code, tables, links).
