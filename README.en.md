@@ -18,7 +18,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.16/dsh-github-console-0.1.16.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.17/dsh-github-console-0.1.17.tgz
 
 ### Token
 
@@ -57,6 +57,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Global search: a persistent search bar with repositories / issues / users / code, star-sorted, GitHub query syntax such as language:/stars:
 - Repository list: local filter, sort by recent push / stars / issues / name, public/private filter, explicit Public/Private badges
 - README images: `![alt](path)`, HTML `<img>` tags and badge links render as real images; relative repo paths load through the token-authenticated `/github-console/api/image` proxy (works for private repos, 20 MB per image), external images load directly
+- README cache: loaded READMEs are cached per repo with the repo's pushedAt; reopening an unchanged repo reuses the cache without refetching; manual refresh or a new push triggers a reload; README prefetch no longer wipes cached text for large files
 - README languages: when a repo has variants like README.zh.md / README.en.md, the one matching the console language (Chinese / English) is shown by default; switching the console language reloads the matching README
 - Inline README switching: relative Markdown links inside the README (e.g. English / 简体中文) load in the panel instead of opening the browser
 - Large README: files over 1 MB (e.g. awesome lists) are loaded on demand through the raw endpoint and the first 300k characters are shown

@@ -1,6 +1,6 @@
 {
   "name": "dsh-github-console",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "type": "module",
   "description": "GitHub console in the DSH right sidebar: account/org/repo dashboard, issues/PRs, file browser, notifications and common actions",
   "keywords": [

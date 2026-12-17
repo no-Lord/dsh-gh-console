@@ -495,8 +495,14 @@ window.__ModuleLoader__.load({
         try {
           const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : '') + (raw ? '&raw=1' : '') + (path ? '&path=' + encodeURIComponent(path) : '') + '&lang=' + encodeURIComponent(lang))
           if (!path && LANG === lang) {
-            README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data })
-            window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data } }))
+            const prevEntry = README_CACHE.get(fullName)
+            let merged = data
+            if (data.tooLarge && !data.text && prevEntry && prevEntry.data && prevEntry.data.text) {
+              merged = { ...data, text: prevEntry.data.text, truncated: !!prevEntry.data.truncated }
+            }
+            README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data: merged, pushedAt: prevEntry ? prevEntry.pushedAt : undefined })
+            window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data: merged } }))
+            return merged
           }
           return data
         } catch (error) {
@@ -519,7 +525,15 @@ window.__ModuleLoader__.load({
           seen.add(repo.fullName)
           const cached = README_CACHE.get(repo.fullName)
           if (cached && now - cached.at < 30000) continue
-          fetchReadme(repo.fullName, repo.defaultBranch || '')
+          fetchReadme(repo.fullName, repo.defaultBranch || '').then((res) => {
+            const entry = README_CACHE.get(repo.fullName)
+            if (!entry || !res || !res.exists) return
+            if (res.tooLarge) {
+              if (entry.pushedAt && repo.pushedAt && entry.pushedAt !== repo.pushedAt) entry.pushedAt = ''
+              return
+            }
+            if (repo.pushedAt) entry.pushedAt = repo.pushedAt
+          })
         }
         let extra = 0
         for (const [name, cached] of README_CACHE) {
@@ -1356,7 +1370,7 @@ window.__ModuleLoader__.load({
         return entries.find((e) => e.type === 'file' && /^readme/i.test(e.name || '')) || null
       }
 
-      const applyReadme = (res, guard) => {
+      const applyReadme = (res, guard, force) => {
         if (guard && !guard()) return
         if (!res || res.failed) {
           setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' })
@@ -1366,7 +1380,10 @@ window.__ModuleLoader__.load({
           setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
           return
         }
-        if (res.tooLarge && !res.text) {
+        const entry = README_CACHE.get(repoName)
+        const currentPush = (data.repo && data.repo.pushedAt) || ''
+        const freshText = !force && !!(res.text && entry && entry.pushedAt && currentPush && entry.pushedAt === currentPush)
+        if (res.tooLarge && !freshText) {
           setReadme({ loading: true, text: '', name: '', error: '' })
           fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main', true).then((full) => {
             if (guard && !guard()) return
@@ -1374,10 +1391,13 @@ window.__ModuleLoader__.load({
               setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' })
               return
             }
+            const latest = README_CACHE.get(repoName)
+            if (latest && currentPush) latest.pushedAt = currentPush
             setReadme({ loading: false, text: full.text || '', name: full.name || res.name || 'README.md', truncated: !!full.truncated, error: full.binary ? 'BINARY' : '' })
           })
           return
         }
+        if (entry && currentPush) entry.pushedAt = currentPush
         setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', truncated: !!res.truncated, error: res.binary ? 'BINARY' : '' })
       }
 
@@ -1387,8 +1407,12 @@ window.__ModuleLoader__.load({
         setReadmePath('')
         const cached = README_CACHE.get(repoName)
         const cachedData = cached && cached.data
+        const currentPush = (data.repo && data.repo.pushedAt) || ''
         if (cachedData && cachedData.exists && cachedData.text) {
           setReadme({ loading: false, text: cachedData.text || '', name: cachedData.name || 'README.md', truncated: !!cachedData.truncated, error: cachedData.binary ? 'BINARY' : '' })
+          if (cached.pushedAt && currentPush && cached.pushedAt === currentPush) {
+            return () => { alive = false }
+          }
         } else {
           setReadme({ loading: true, text: '', name: '', error: '' })
         }
@@ -1682,7 +1706,7 @@ window.__ModuleLoader__.load({
             title: starred ? '取消 Star' : 'Star',
           }, busy === 'star' ? '处理中…' : h(Icon, { name: starred ? 'star-filled' : 'star' }), LANG === 'en' ? (starred ? ' Starred' : ' Star') : (starred ? ' 已 Star' : ' Star')),
           h('button', { className: 'ghc-btn', onClick: run('fork', forkRepo) }, busy === 'fork' ? '处理中…' : h(Icon, { name: 'branch' }), ' Fork'),
-          h('button', { className: 'ghc-btn', onClick: async () => { await onRefresh(); if (tab !== 'files') loadPart(tab, true); fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main') }, disabled: !!busy }, h(Icon, { name: 'refresh' }), ' 刷新'),
+          h('button', { className: 'ghc-btn', onClick: async () => { await onRefresh(); if (tab !== 'files') loadPart(tab, true); fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => applyReadme(res, null, true)) }, disabled: !!busy }, h(Icon, { name: 'refresh' }), ' 刷新'),
         ),
         h('div', { className: 'ghc-tabs' },
           ['home', 'files', 'issues', 'pulls', 'actions', 'commits'].map((key) =>
