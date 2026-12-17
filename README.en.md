@@ -11,7 +11,7 @@ A GitHub console for the DeepSeek Harness (DSH) right sidebar: account / org / r
 - Logged-out guidance: when GitHub is not connected the overview shows a 「Connect GitHub to get started」 card with three steps and a Connect GitHub account button that opens Settings and the token modal; search bar, action bar, bell and refresh buttons are hidden and the header shows 「未登录」(not connected)
 - No auto refresh while logged out: the auto-refresh timer only runs when connected (stopped immediately on logout/disconnect), notification requests are skipped while logged out, and refresh resumes after connecting
 - Logout: removing the token acts like a logout — the client clears summary / status / repo detail / search / notifications / capsule / README caches, the header no longer shows the old avatar or username, the capsule is hidden, and the console returns to the disconnected state
-- Logout: the Settings status row has a 退出登录 (Log out) button (shown only when connected through the credential store); confirming calls DELETE /github-console/api/token to delete the dsh-github/token record, clears all caches and resets the UI to the disconnected state like a logout (header, capsule, notifications, search, repo data); env tokens are unaffected
+- Logout: the Settings status row has a 退出登录 (Log out) button (shown only when connected through the credential store); confirming calls DELETE /github-console/api/token to delete the dsh-github/token record, clears all caches and resets the UI to the disconnected state like a logout (header, capsule, notifications, search, repo data)
 - In-console modal: the account modal now overlays only the console panel (no longer the whole DSH window); the "How to get a token" steps and the GitHub tokens button moved inside the modal
 - Account modal: the token input is no longer shown inline in Settings; the 切换账号 (Switch account) button next to the status line (设置 Token when not connected) opens a modal for the token. First-time setup and switching accounts share the same modal, which closes and reloads data after validation.
 - Replacing the token: a new token is validated against GitHub `/user` before it is saved; on success all caches (summary / repo / tree / notifications / README) are cleared and data is reloaded; a failed validation does not overwrite the old token
@@ -26,7 +26,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.29/dsh-github-console-0.1.29.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.30/dsh-github-console-0.1.30.tgz
 
 ### Token
 

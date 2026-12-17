@@ -2284,7 +2284,7 @@ window.__ModuleLoader__.load({
               busy: removeBusy,
               local: true,
             },
-              h('div', { className: 'ghc-hint' }, '将退出当前 GitHub 账号：删除 DSH 凭据库中的 Token（dsh-github/token），清空所有缓存并停止自动刷新。之后可以重新登录；环境变量里的 Token 不受影响。'),
+              h('div', { className: 'ghc-hint' }, '将退出当前 GitHub 账号：删除 DSH 凭据库中的 Token（dsh-github/token），清空所有缓存并停止自动刷新。之后可以在设置页重新登录。'),
               message ? div({ className: 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
             )
           : null,
