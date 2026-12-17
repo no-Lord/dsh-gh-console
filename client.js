@@ -2182,7 +2182,6 @@ window.__ModuleLoader__.load({
       }
 
       const connected = !!(status && status.connected)
-      const source = status && status.source
       const accountRaw = status && status.account
       const accountLogin = typeof accountRaw === 'string' ? accountRaw : (accountRaw && accountRaw.login) || ''
 
@@ -2230,9 +2229,7 @@ window.__ModuleLoader__.load({
             div({ className: 'ghc-field-body' },
               h('span', { className: 'ghc-dot' + (connected ? '' : ' off') }),
               span(null, connected ? '已连接 @' + accountLogin : '未连接'),
-              source ? span({ className: 'ghc-muted' }, '· ') : null,
-              source ? span({ className: 'ghc-muted' }, '来源：' + source) : null,
-              h('button', { className: 'ghc-btn purple small', style: { marginLeft: 'auto' }, onClick: () => { setToken(''); setMessage(''); setTokenModal(true) } }, connected ? '切换账号' : '设置 Token'),
+              h('button', { className: 'ghc-btn purple small', onClick: () => { setToken(''); setMessage(''); setTokenModal(true) } }, connected ? '切换账号' : '设置 Token'),
             ),
           ),
           message ? div({ className: message === '已保存，并验证通过' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
@@ -2411,6 +2408,7 @@ window.__ModuleLoader__.load({
         const id = window.setInterval(() => setClock(Date.now()), 1000)
         return () => window.clearInterval(id)
       }, [])
+
 
 
 
