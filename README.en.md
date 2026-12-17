@@ -1,32 +1,22 @@
-# dsh-github-console
+![GitHub Console](docs/console-banner.png)
 
-[简体中文](README.md) | English
+[简体中文](README.md) · **English**
 
-A GitHub console for the DeepSeek Harness (DSH) right sidebar: account / org / repo dashboards plus common actions, without leaving DSH.
-
-![Overview](docs/en-overview.png)
-
-![Settings](docs/en-settings.png)
-
-- Logged-out guidance: when GitHub is not connected the overview shows a 「Connect GitHub to get started」 card with three steps and a Connect GitHub account button that opens Settings and the token modal; search bar, action bar, bell and refresh buttons are hidden and the header shows 「未登录」(not connected)
-- No auto refresh while logged out: the auto-refresh timer only runs when connected (stopped immediately on logout/disconnect), notification requests are skipped while logged out, and refresh resumes after connecting
-- Logout: removing the token acts like a logout — the client clears summary / status / repo detail / search / notifications / capsule / README caches, the header no longer shows the old avatar or username, the capsule is hidden, and the console returns to the disconnected state
-- Logout: the Settings status row has a 退出登录 (Log out) button (shown only when connected through the credential store); confirming calls DELETE /github-console/api/token to delete the dsh-github/token record, clears all caches and resets the UI to the disconnected state like a logout (header, capsule, notifications, search, repo data)
-- In-console modal: the account modal now overlays only the console panel (no longer the whole DSH window); the "How to get a token" steps and the GitHub tokens button moved inside the modal
-- Account modal: the token input is no longer shown inline in Settings; the 切换账号 (Switch account) button next to the status line (设置 Token when not connected) opens a modal for the token. First-time setup and switching accounts share the same modal, which closes and reloads data after validation.
-- Replacing the token: a new token is validated against GitHub `/user` before it is saved; on success all caches (summary / repo / tree / notifications / README) are cleared and data is reloaded; a failed validation does not overwrite the old token
+Find GitHub repositories, read code, manage issues and check CI in the DeepSeek Harness sidebar.
 
 ## Install
 
 Requires DSH 0.3.x (verified on 0.3.0-rc.3) and Node >= 22.
 
-    dsh plugin --profile desktop add github:no-Lord/dsh-github-console
+```sh
+dsh plugin --profile desktop add github:no-Lord/dsh-github-console
+```
 
 Replace desktop with the profile you actually use (web / headless / ...). Fully quit and reopen DSH afterwards; a "GitHub Console" entry appears in the right sidebar guide.
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.30/dsh-github-console-0.1.30.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.32/dsh-github-console-0.1.32.tgz
 
 ### Token
 
@@ -40,6 +30,28 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 ### Uninstall
 
     dsh plugin --profile desktop remove dsh-github-console
+
+## Screenshots
+
+| Overview | Files / code |
+| :---: | :---: |
+| <img src="docs/overview.png" width="400" alt="GitHub Console overview"> | <img src="docs/files-split.png" width="400" alt="File tree and code preview"> |
+
+| README | GitHub Actions |
+| :---: | :---: |
+| <img src="docs/readme.png" width="400" alt="README preview"> | <img src="docs/actions.png" width="400" alt="Workflow runs on main"> |
+
+<sub>Screenshots show the Chinese UI; the console also ships in English.</sub>
+
+## Connecting and signing out
+
+- Logged-out guidance: when GitHub is not connected the overview shows a 「Connect GitHub to get started」 card with three steps and a Connect GitHub account button that opens Settings and the token modal; search bar, action bar, bell and refresh buttons are hidden and the header shows 「未登录」(not connected)
+- No auto refresh while logged out: the auto-refresh timer only runs when connected (stopped immediately on logout/disconnect), notification requests are skipped while logged out, and refresh resumes after connecting
+- Logout: removing the token acts like a logout — the client clears summary / status / repo detail / search / notifications / capsule / README caches, the header no longer shows the old avatar or username, the capsule is hidden, and the console returns to the disconnected state
+- Logout: the Settings status row has a 退出登录 (Log out) button (shown only when connected through the credential store); confirming calls DELETE /github-console/api/token to delete the dsh-github/token record, clears all caches and resets the UI to the disconnected state like a logout (header, capsule, notifications, search, repo data)
+- In-console modal: the account modal now overlays only the console panel (no longer the whole DSH window); the "How to get a token" steps and the GitHub tokens button moved inside the modal
+- Account modal: the token input is no longer shown inline in Settings; the 切换账号 (Switch account) button next to the status line (设置 Token when not connected) opens a modal for the token. First-time setup and switching accounts share the same modal, which closes and reloads data after validation.
+- Replacing the token: a new token is validated against GitHub `/user` before it is saved; on success all caches (summary / repo / tree / notifications / README) are cleared and data is reloaded; a failed validation does not overwrite the old token
 
 ## Compatibility
 
@@ -80,7 +92,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Repository home: opening a repo lands on the Home tab, which loads and renders the README (headings, lists, code, tables, links).
 - Repository detail: stats; Files tab with a split view (file/directory list on the left, code preview on the right, click to switch instantly) and branch switcher; Issues; PRs; Actions (re-run); commits
 - Fork a repo from the detail page; the Star button now reflects whether you have starred it.
-- Actions: create repository (personal or org, private/public), create/close issues, merge PRs, re-run CI, star, open on GitHub
+- Actions: create repository (personal or org, private/public), create/close issues, merge PRs, re-run CI, star / unstar (the button reflects whether you have starred the repo), open on GitHub
 - Floating capsule (optional): a draggable pill showing repo/star/issue counts; expandable card with recent repos, minimize, hide
 - File cache: content-addressed by commit SHA, stored on disk, with a size limit and automatic eviction; configurable in settings
 - Notifications: unread badge on the header bell + a notifications view (unread/recent, mark one/all as read), one shared refresh timer (default 1 hour) for console, capsule and notifications; the floating capsule mirrors the unread count
@@ -122,7 +134,6 @@ Disk cache lives in ~/.dsh/github-console/cache; when the configured limit is ex
 
 ## Known limits
 
-- Star only adds a star (no unstar) to avoid accidental clicks
 - Repository list takes up to 100 repos; issues/PRs up to 30 each
 - PR merge uses squash
 - Requires the sidebarRightTabs service from DSH 0.3.x (verified on 0.3.0-rc.3)

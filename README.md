@@ -1,34 +1,22 @@
-# dsh-github-console
+![GitHub Console](docs/console-banner.png)
 
-[English](README.en.md) | 简体中文
+**简体中文** · [English](README.en.md)
 
-DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常用操作，不用打开浏览器。
-
-![GitHub 控制台概览](docs/overview.png)
-
-![仓库文件浏览（左右分栏）](docs/files-split.png)
-
-![README 预览](docs/readme.png)
-
-- 未登录引导：未连接 GitHub 时概览页显示「连接 GitHub，开始使用控制台」引导卡片（含三步说明和「连接 GitHub 账号」按钮，点击直接进入设置并打开 Token 弹窗）；隐藏搜索栏、操作栏、铃铛和刷新按钮，顶栏显示「未登录」
-- 未登录时不启动定时刷新：自动刷新计时器仅在已连接时运行（断开/退出时立即停止并清空倒计时），通知请求也不会在未登录时发出；连上后自动恢复刷新
-- 退出登录：退出登录 —— 解除时清空客户端 summary / 状态 / 仓库详情 / 搜索 / 通知 / 胶囊 / README 缓存，顶栏不再显示旧账号头像和用户名，胶囊隐藏，回到未连接状态
-- 退出登录按钮：设置页状态行新增「退出登录」按钮；确认弹窗后调用 `DELETE /github-console/api/token` 删除 DSH 凭据库中的 dsh-github/token 记录，清空各类缓存并刷新状态为未连接
-- 控制台内弹窗：账号弹窗改为覆盖控制台面板内部（不再遮住整个 DSH 窗口）；「如何获取 token」步骤和「打开 GitHub 令牌设置页」按钮移入弹窗内
-- 账号弹窗：设置页不再常驻 Token 输入框 —— 状态行右侧的「切换账号」按钮（未连接时显示「设置 Token」）会打开弹窗输入 Token；首次连接与切换账号共用同一个弹窗，验证通过后自动关闭并刷新数据
-- 更换 Token：设置页保存新 Token 时，先用它调用 GitHub `/user` 验证；验证通过才写入凭据库并清空 summary / repo / tree / 通知 / README 缓存、重新加载数据；验证失败不会覆盖旧 Token
+在 DeepSeek Harness 的右侧栏搜索 GitHub 仓库、浏览代码、处理 Issue 和查看 CI 结果。
 
 ## 安装
 
 前置：DSH 0.3.x（在 0.3.0-rc.3 上验证）、Node >= 22。
 
-    dsh plugin --profile desktop add github:no-Lord/dsh-github-console
+```sh
+dsh plugin --profile desktop add github:no-Lord/dsh-github-console
+```
 
 把 desktop 换成你实际使用的 profile 名（web / headless 等）。装完完全退出并重开 DSH，右侧栏「开始」里会出现「GitHub 控制台」。
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.30/dsh-github-console-0.1.30.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.32/dsh-github-console-0.1.32.tgz
 
 ### 配置 token
 
@@ -42,6 +30,26 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 ### 卸载
 
     dsh plugin --profile desktop remove dsh-github-console
+
+## 界面预览
+
+| 仓库概览 | 文件 / 代码（分栏） |
+| :---: | :---: |
+| <img src="docs/overview.png" width="400" alt="GitHub 控制台概览"> | <img src="docs/files-split.png" width="400" alt="左侧文件列表与右侧代码预览"> |
+
+| README 预览 | GitHub Actions |
+| :---: | :---: |
+| <img src="docs/readme.png" width="400" alt="插件仓库的 README"> | <img src="docs/actions.png" width="400" alt="查看 main 分支的 CI 运行记录"> |
+
+## 账号连接与退出
+
+- 未登录引导：未连接 GitHub 时概览页显示「连接 GitHub，开始使用控制台」引导卡片（含三步说明和「连接 GitHub 账号」按钮，点击直接进入设置并打开 Token 弹窗）；隐藏搜索栏、操作栏、铃铛和刷新按钮，顶栏显示「未登录」
+- 未登录时不启动定时刷新：自动刷新计时器仅在已连接时运行（断开/退出时立即停止并清空倒计时），通知请求也不会在未登录时发出；连上后自动恢复刷新
+- 退出登录：退出登录 —— 解除时清空客户端 summary / 状态 / 仓库详情 / 搜索 / 通知 / 胶囊 / README 缓存，顶栏不再显示旧账号头像和用户名，胶囊隐藏，回到未连接状态
+- 退出登录按钮：设置页状态行新增「退出登录」按钮；确认弹窗后调用 `DELETE /github-console/api/token` 删除 DSH 凭据库中的 dsh-github/token 记录，清空各类缓存并刷新状态为未连接
+- 控制台内弹窗：账号弹窗改为覆盖控制台面板内部（不再遮住整个 DSH 窗口）；「如何获取 token」步骤和「打开 GitHub 令牌设置页」按钮移入弹窗内
+- 账号弹窗：设置页不再常驻 Token 输入框 —— 状态行右侧的「切换账号」按钮（未连接时显示「设置 Token」）会打开弹窗输入 Token；首次连接与切换账号共用同一个弹窗，验证通过后自动关闭并刷新数据
+- 更换 Token：设置页保存新 Token 时，先用它调用 GitHub `/user` 验证；验证通过才写入凭据库并清空 summary / repo / tree / 通知 / README 缓存、重新加载数据；验证失败不会覆盖旧 Token
 
 ## 兼容性
 
@@ -82,7 +90,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 - 仓库自述：打开仓库默认进入「自述」页签，自动加载并渲染 README（标题 / 列表 / 代码 / 表格 / 链接）
 - 仓库详情：star/fork/issue 统计；文件页左右分栏（左侧文件/目录列表，右侧代码预览，点文件即时切换，可切换分支）；Issues、PR、Actions（可重跑）、最近提交
 - 仓库列表/搜索结果里的每个仓库都标「公开 / 私有」
-- 常用操作：新建仓库（个人或组织、私有/公开）、新建 Issue、关闭 Issue、评论、合并 PR（squash）、重跑 CI、Star、打开网页
+- 常用操作：新建仓库（个人或组织、私有/公开）、新建 Issue、关闭 Issue、评论、合并 PR（squash）、重跑 CI、Star（按钮显示是否已 Star，再点一次取消）、打开网页
 - 悬浮胶囊（可选）：右下角常驻小胶囊，点开展示账号、仓库/star/issue 统计与最近仓库，可一键打开右侧栏控制台；默认关闭，在控制台首页顶部操作条点「显示悬浮窗」开启/隐藏
 - 胶囊可拖动：按住胶囊或卡片标题栏拖动，位置存在 localStorage（ghc.capsule.pos），窗口缩放时自动夹回可视区
 - 缓存：目录/文件按 `repo|commit SHA|path` 内容寻址（同一 commit 永久命中，无过期）；分支列表 5 分钟；概览 45s、仓库详情 20s；文件页分支旁的刷新按钮重新解析分支头 SHA，只有新 commit 的内容才重新下载
@@ -119,7 +127,6 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 ## 已知限制
 
-- Star 按钮只做「加星」，不做取消（避免误触）
 - 列表只取前 100 个仓库；issue/PR 只取前 30 条
 - 合并 PR 固定 squash
 - 需要 DSH 0.3.x 的 sidebarRightTabs 服务（0.3.0-rc.3 已验证）
