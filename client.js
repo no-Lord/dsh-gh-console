@@ -418,7 +418,7 @@ window.__ModuleLoader__.load({
         style.id = 'ghc-style'
         document.head.appendChild(style)
       }
-      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + '.ghc-title-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ghc-title-btn:hover { text-decoration: underline; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
+      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + '.ghc-title-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ghc-title-btn:hover { text-decoration: underline; }' + '.ghc-md-more { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(127,127,127,.18); font-size: 11.5px; line-height: 1.8; color: var(--dsw-alias-label-secondary, #5B6270); } .ghc-md-more-link { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
     }
 
     const fmtNum = (n) => (typeof n === 'number' ? (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) : '—')
@@ -543,6 +543,7 @@ window.__ModuleLoader__.load({
               exists: data.exists !== false,
               tooLarge: !!data.tooLarge,
               pushedAt: (entry && entry.pushedAt) || '',
+              htmlUrl: data.htmlUrl || '',
               at: (entry && entry.at) || Date.now(),
             },
           }),
@@ -581,7 +582,7 @@ window.__ModuleLoader__.load({
           if (!item || !item.repo || !item.lang) continue
           const key = readmePersistKey(item.repo, item.lang, item.path || '')
           if (README_PERSIST.has(key)) continue
-          README_PERSIST.set(key, { at: item.at || 0, data: { exists: item.exists !== false, name: item.name || 'README.md', text: item.text || '', binary: !!item.binary, truncated: !!item.truncated, tooLarge: !!item.tooLarge, path: item.path || '' }, pushedAt: item.pushedAt || '' })
+          README_PERSIST.set(key, { at: item.at || 0, data: { exists: item.exists !== false, name: item.name || 'README.md', text: item.text || '', binary: !!item.binary, truncated: !!item.truncated, tooLarge: !!item.tooLarge, path: item.path || '', htmlUrl: item.htmlUrl || '' }, pushedAt: item.pushedAt || '' })
           changed = true
         }
         if (changed) hydrateReadmeCache()
@@ -1514,12 +1515,12 @@ window.__ModuleLoader__.load({
               return
             }
             if (currentPush) setReadmePushedAt(repoName, LANG, '', currentPush)
-            setReadme({ loading: false, text: full.text || '', name: full.name || res.name || 'README.md', truncated: !!full.truncated, error: full.binary ? 'BINARY' : '' })
+            setReadme({ loading: false, text: full.text || '', name: full.name || res.name || 'README.md', truncated: !!full.truncated, error: full.binary ? 'BINARY' : '', htmlUrl: full.htmlUrl || res.htmlUrl || '' })
           })
           return
         }
         if (currentPush) setReadmePushedAt(repoName, LANG, '', currentPush)
-        setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', truncated: !!res.truncated, error: res.binary ? 'BINARY' : '' })
+        setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', truncated: !!res.truncated, error: res.binary ? 'BINARY' : '', htmlUrl: res.htmlUrl || '' })
       }
 
       useEffect(() => {
@@ -1530,7 +1531,7 @@ window.__ModuleLoader__.load({
         const cachedData = cached && cached.data
         const currentPush = (data.repo && data.repo.pushedAt) || ''
         if (cachedData && cachedData.exists && cachedData.text) {
-          setReadme({ loading: false, text: cachedData.text || '', name: cachedData.name || 'README.md', truncated: !!cachedData.truncated, error: cachedData.binary ? 'BINARY' : '' })
+          setReadme({ loading: false, text: cachedData.text || '', name: cachedData.name || 'README.md', truncated: !!cachedData.truncated, error: cachedData.binary ? 'BINARY' : '', htmlUrl: cachedData.htmlUrl || '' })
           if (cached.pushedAt && currentPush && cached.pushedAt === currentPush) {
             return () => { alive = false }
           }
@@ -1560,14 +1561,14 @@ window.__ModuleLoader__.load({
         }
         if (hit && hit.data && hit.data.text && hit.pushedAt && currentPush && hit.pushedAt === currentPush) {
           setReadmePath(isDefault ? '' : clean)
-          setReadme({ loading: false, text: hit.data.text || '', name: hit.data.name || clean, truncated: !!hit.data.truncated, error: hit.data.binary ? 'BINARY' : '' })
+          setReadme({ loading: false, text: hit.data.text || '', name: hit.data.name || clean, truncated: !!hit.data.truncated, error: hit.data.binary ? 'BINARY' : '', htmlUrl: hit.data.htmlUrl || '' })
           return
         }
         setReadmePath(clean)
         setReadme({ loading: true, text: '', name: '', error: '' })
         const showLoaded = (doc) => {
           if (currentPush) setReadmePushedAt(repoName, LANG, clean, currentPush)
-          setReadme({ loading: false, text: doc.text || '', name: doc.name || clean, truncated: !!doc.truncated, error: doc.binary ? 'BINARY' : '' })
+          setReadme({ loading: false, text: doc.text || '', name: doc.name || clean, truncated: !!doc.truncated, error: doc.binary ? 'BINARY' : '', htmlUrl: doc.htmlUrl || '' })
         }
         fetchReadme(repoName, ref, false, clean).then((res) => {
           if (!res || res.failed) { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
@@ -1630,7 +1631,7 @@ window.__ModuleLoader__.load({
         const cached = README_CACHE.get(repoName)
         if (cached && cached.data && cached.data.exists && cached.data.text) {
           const d = cached.data
-          setReadme({ loading: false, text: d.text || '', name: d.name || 'README.md', truncated: !!d.truncated, error: d.binary ? 'BINARY' : '' })
+          setReadme({ loading: false, text: d.text || '', name: d.name || 'README.md', truncated: !!d.truncated, error: d.binary ? 'BINARY' : '', htmlUrl: d.htmlUrl || '' })
         } else {
           setReadme({ loading: true, text: '', name: '', error: '' })
           fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => applyReadme(res))
@@ -1644,7 +1645,7 @@ window.__ModuleLoader__.load({
           if (!detail || detail.repo !== repoName || !detail.data) return
           const d = detail.data
           if (!d.exists) { setReadme({ loading: false, text: '', name: '', error: 'NO_README' }); return }
-          if (d.text) setReadme({ loading: false, text: d.text, name: d.name || 'README.md', truncated: !!d.truncated, error: d.binary ? 'BINARY' : '' })
+          if (d.text) setReadme({ loading: false, text: d.text, name: d.name || 'README.md', truncated: !!d.truncated, error: d.binary ? 'BINARY' : '', htmlUrl: d.htmlUrl || '' })
         }
         window.addEventListener('ghc-readme-data', onReadme)
         return () => window.removeEventListener('ghc-readme-data', onReadme)
@@ -1825,6 +1826,13 @@ window.__ModuleLoader__.load({
       }
 
       const repo = data.repo
+      const readmeFullUrl = (() => {
+        if (readme.htmlUrl) return readme.htmlUrl
+        const branchName = (data.repo && data.repo.defaultBranch) || 'main'
+        const filePath = readmePath || readme.name || ''
+        if (!filePath) return repo.htmlUrl
+        return repo.htmlUrl.replace(/\/+$/, '') + '/blob/' + encodeURIComponent(branchName) + '/' + filePath.split('/').map(encodeURIComponent).join('/')
+      })()
       return div(null,
         h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' 返回仓库列表'),
         h('div', { className: 'ghc-h2' }, repo.fullName),
@@ -1871,8 +1879,13 @@ window.__ModuleLoader__.load({
                             span({ className: 'ghc-readme-name' }, readme.name || 'README.md'),
                             h('button', { className: 'ghc-btn blue small', style: { marginLeft: 'auto' }, onClick: () => openExternal(repo.htmlUrl) }, '在 GitHub 打开'),
                           ),
-                          readme.truncated ? h('div', { className: 'ghc-md-trunc' }, 'README 较大，仅显示前 30 万字符 · 可在 GitHub 查看全文') : null,
                           h(Markdown, { text: readme.text, onLink: openReadmeLink, resolveImage: resolveReadmeImage }),
+                          readme.truncated
+                            ? h('div', { className: 'ghc-md-more' },
+                                span(null, LANG === 'en' ? 'README truncated: showing the first 300,000 characters. ' : '自述过长，仅显示前 30 万字符。'),
+                                h('button', { className: 'ghc-link ghc-md-more-link', onClick: () => openExternal(readmeFullUrl) }, LANG === 'en' ? 'Open the full README in browser →' : '打开浏览器查看全文 →'),
+                              )
+                            : null,
                         )
                       : h('div', { className: 'ghc-empty' }, readme.error === 'BINARY' ? 'README 是二进制文件' : '这个仓库没有 README（自述文件）', h('button', { className: 'ghc-btn small', style: { marginLeft: 8 }, onClick: reloadReadme }, '重新检查')),
             )
