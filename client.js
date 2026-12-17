@@ -422,7 +422,7 @@ window.__ModuleLoader__.load({
         style.id = 'ghc-style'
         document.head.appendChild(style)
       }
-      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + '.ghc-title-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ghc-title-btn:hover { text-decoration: underline; }' + '.ghc-md-more { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(127,127,127,.18); font-size: 11.5px; line-height: 1.8; color: var(--dsw-alias-label-secondary, #5B6270); } .ghc-md-more-link { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
+      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + '.ghc-title-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ghc-title-btn:hover { text-decoration: underline; }' + '.ghc-md-more { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(127,127,127,.18); font-size: 11.5px; line-height: 1.8; color: var(--dsw-alias-label-secondary, #5B6270); } .ghc-md-more-link { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }' + '.ghc-root { position: relative; } .ghc-modal-mask.ghc-modal-local { position: absolute; padding: 12px; } .ghc-modal-mask.ghc-modal-local .ghc-modal { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-sizing: border-box; } .ghc-modal-mask.ghc-modal-local .ghc-modal-actions { position: sticky; bottom: -13px; background: var(--dsw-alias-bg-layer-1, #fff); padding-bottom: 2px; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
     }
 
     const fmtNum = (n) => (typeof n === 'number' ? (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) : '—')
@@ -741,8 +741,8 @@ window.__ModuleLoader__.load({
     const Avatar = ({ src, login, size = 18 }) =>
       src ? h('img', { src, alt: login || '', style: { width: size, height: size, borderRadius: '50%' } }) : null
 
-    const Modal = ({ title, children, onClose, onOk, okText, busy }) =>
-      h('div', { className: 'ghc-modal-mask', onClick: onClose },
+    const Modal = ({ title, children, onClose, onOk, okText, busy, local }) =>
+      h('div', { className: 'ghc-modal-mask' + (local ? ' ghc-modal-local' : ''), onClick: onClose },
         h('div', { className: 'ghc-modal', onClick: (e) => e.stopPropagation() },
           h('h3', null, title),
           children,
@@ -2205,6 +2205,7 @@ window.__ModuleLoader__.load({
               onOk: save,
               okText: '保存并验证',
               busy: busy,
+              local: true,
             },
               h('div', { className: 'ghc-field' },
                 h('label', null, 'GitHub Token'),
@@ -2219,6 +2220,25 @@ window.__ModuleLoader__.load({
               ),
               message ? div({ className: message === '已保存，并验证通过' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
               h('div', { className: 'ghc-hint' }, 'Token 只保存在 DSH 的 credential store（dsh-github/token），保存前会先调用 GitHub 验证。'),
+              h('details', { className: 'ghc-details' },
+                h('summary', null, '如何获取 token'),
+                h('div', { className: 'ghc-details-body' },
+                  '1. 打开 GitHub 的 Fine-grained tokens（推荐）或 Classic tokens；',
+                  h('br'),
+                  '2. Generate new token，Name 随便填，Expiration 选 90 天；',
+                  h('br'),
+                  '3. 细粒度选 All repositories，权限 Contents/Issues/Pull requests/Actions 读写 + Metadata 读；',
+                  h('br'),
+                  '4. 经典 token 勾 repo + workflow；',
+                  h('br'),
+                  '5. 复制 github_pat_ / ghp_ 开头的字符串粘贴到上面。',
+                  h('br'),
+                  '注意：token 只显示一次；组织仓库可能需要管理员批准；缺权限会 403。',
+                ),
+              ),
+              h('div', { style: { marginTop: 8 } },
+                h('button', { className: 'ghc-btn blue small', onClick: () => openExternal('https://github.com/settings/tokens') }, '打开 GitHub 令牌设置页'),
+              ),
             )
           : null,
 
@@ -2234,25 +2254,6 @@ window.__ModuleLoader__.load({
           ),
           message ? div({ className: message === '已保存，并验证通过' ? 'ghc-muted' : 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
           h('div', { className: 'ghc-hint' }, 'Token 存在 DSH 的 credential store（记录 dsh-github/token），不会交给浏览器。'),
-          h('details', { className: 'ghc-details' },
-            h('summary', null, '如何获取 token'),
-            h('div', { className: 'ghc-details-body' },
-              '1. 打开 GitHub 的 Fine-grained tokens（推荐）或 Classic tokens；',
-              h('br'),
-              '2. Generate new token，Name 随便填，Expiration 选 90 天；',
-              h('br'),
-              '3. 细粒度选 All repositories，权限 Contents/Issues/Pull requests/Actions 读写 + Metadata 读；',
-              h('br'),
-              '4. 经典 token 勾 repo + workflow；',
-              h('br'),
-              '5. 复制 github_pat_ / ghp_ 开头的字符串粘贴到上面。',
-              h('br'),
-              '注意：token 只显示一次；组织仓库可能需要管理员批准；缺权限会 403。',
-            ),
-          ),
-          h('div', { style: { marginTop: 8 } },
-            h('button', { className: 'ghc-btn blue small', onClick: () => openExternal('https://github.com/settings/tokens') }, '打开 GitHub 令牌设置页'),
-          ),
         ),
 
         h('div', { className: 'ghc-card' },
@@ -2408,6 +2409,7 @@ window.__ModuleLoader__.load({
         const id = window.setInterval(() => setClock(Date.now()), 1000)
         return () => window.clearInterval(id)
       }, [])
+
 
 
 
