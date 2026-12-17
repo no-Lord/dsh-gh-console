@@ -483,14 +483,18 @@ window.__ModuleLoader__.load({
 
     const README_CACHE = new Map()
     const README_INFLIGHT = new Map()
+    if (typeof window !== 'undefined') {
+      window.addEventListener('ghc-lang-change', () => { README_CACHE.clear() })
+    }
     const fetchReadme = (fullName, ref, raw, path) => {
       if (!fullName) return Promise.resolve(null)
-      const cacheKey = fullName + (raw ? '|raw' : '') + (path ? '|' + path : '')
+      const lang = LANG
+      const cacheKey = lang + '|' + fullName + (raw ? '|raw' : '') + (path ? '|' + path : '')
       if (README_INFLIGHT.has(cacheKey)) return README_INFLIGHT.get(cacheKey)
       const task = (async () => {
         try {
-          const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : '') + (raw ? '&raw=1' : '') + (path ? '&path=' + encodeURIComponent(path) : ''))
-          if (!path) {
+          const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : '') + (raw ? '&raw=1' : '') + (path ? '&path=' + encodeURIComponent(path) : '') + '&lang=' + encodeURIComponent(lang))
+          if (!path && LANG === lang) {
             README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data })
             window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data } }))
           }
@@ -1290,6 +1294,13 @@ window.__ModuleLoader__.load({
       const [partError, setPartError] = useState('')
       const [readme, setReadme] = useState({ loading: true, text: '', name: '', error: '' })
       const [readmePath, setReadmePath] = useState('')
+      const [langTick, setLangTick] = useState(0)
+
+      useEffect(() => {
+        const sync = () => setLangTick((tick) => tick + 1)
+        window.addEventListener('ghc-lang-change', sync)
+        return () => window.removeEventListener('ghc-lang-change', sync)
+      }, [])
 
       useEffect(() => {
         const sync = () => setShowCode(codeEnabled())
@@ -1383,7 +1394,7 @@ window.__ModuleLoader__.load({
         }
         fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => applyReadme(res, () => alive))
         return () => { alive = false }
-      }, [repoName])
+      }, [repoName, langTick])
 
       const loadReadmeFile = (rawPath) => {
         if (!repoName) return
