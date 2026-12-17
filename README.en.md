@@ -18,7 +18,7 @@ A GitHub console for the DeepSeek Harness (DSH) right sidebar: account / org / r
 
 ## Install
 
-Requires DSH 0.2.x (verified on 0.2.2-rc.5) and Node >= 22.
+Requires DSH 0.3.x (verified on 0.3.0-rc.3) and Node >= 22.
 
     dsh plugin --profile desktop add github:no-Lord/dsh-github-console
 
@@ -45,13 +45,14 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 
 | Item | Version |
 |---|---|
-| DSH | verified on 0.2.2-rc.5; declares `engines.dsh: >=0.2.0 <0.3.0` |
+| DSH | verified on 0.3.0-rc.3; declares `engines.dsh: >=0.3.0-rc.3 <0.4.0` (includes 0.3.0-rc.3; 0.2.x no longer supported) |
 | Node | >= 22 |
 | Platform | web client (right sidebar tab + floating capsule) |
 
 ## Permissions and security
 
-- Every `/github-console/api/*` request requires the custom header `x-ghc-client: 1`; a web page from another origin cannot set it cross-origin (the preflight is rejected), so it cannot call these endpoints. POST actions additionally enforce a same-origin check.
+- All 17 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
+- On top of that, the custom `x-ghc-client: 1` header and a same-origin check for POST actions remain as extra layers.
 - The token is read from the DSH credential store (record `dsh-github/token`); the host proxies requests and never exposes it to the browser.
 - Reads repos, issues, PRs, commits, actions runs and notifications within the token's visibility.
 - Writes happen only after explicit clicks: create issue, comment, close issue, merge PR, re-run, star, create repository, mark notifications read.
@@ -124,7 +125,7 @@ Disk cache lives in ~/.dsh/github-console/cache; when the configured limit is ex
 - Star only adds a star (no unstar) to avoid accidental clicks
 - Repository list takes up to 100 repos; issues/PRs up to 30 each
 - PR merge uses squash
-- Requires the sidebarRightTabs service from DSH 0.2.x (verified on 0.2.2-rc.5)
+- Requires the sidebarRightTabs service from DSH 0.3.x (verified on 0.3.0-rc.3)
 
 ## License
 

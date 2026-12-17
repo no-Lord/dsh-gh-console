@@ -20,7 +20,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 ## 安装
 
-前置：DSH 0.2.x（在 0.2.2-rc.5 上验证）、Node >= 22。
+前置：DSH 0.3.x（在 0.3.0-rc.3 上验证）、Node >= 22。
 
     dsh plugin --profile desktop add github:no-Lord/dsh-github-console
 
@@ -47,13 +47,14 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 | 项目 | 版本 |
 |---|---|
-| DSH | 0.2.2-rc.5 实测；声明 `engines.dsh: >=0.2.0 <0.3.0` |
+| DSH | 0.3.0-rc.3 实测；声明 `engines.dsh: >=0.3.0-rc.3 <0.4.0`（含 0.3.0-rc.3，不再支持 0.2.x） |
 | Node | >= 22 |
 | 平台 | web 客户端（右侧栏页签 + 悬浮胶囊） |
 
 ## 权限与安全
 
-- 所有 `/github-console/api/*` 请求都要求自定义请求头 `x-ghc-client: 1`；浏览器里其他网站的页面无法跨域设置这个头（预检会被拒绝），因此不能直接调用这些接口。写操作（POST）另外做 same-origin 校验。
+- 全部 17 个 `/github-console/api/*` 路由都显式声明 `auth: 'required'`：DSH 0.3 的 WebServer 在进入 handler 前通过 `connection` 的 `webserver/authorize` 校验请求来源（Host / Origin / sec-fetch-site）和浏览器凭据，未通过直接返回 401/403，handler 不会执行（无 cookie 的 curl 实测 401）。
+- 在此之外仍保留自定义请求头 `x-ghc-client: 1` 与写操作的 same-origin 校验，作为额外一层。
 - token 只从 DSH credential store 读取（记录 `dsh-github/token`），host 代为请求，不交给浏览器
 - 读取范围以 token 可见范围为准：仓库、Issue、PR、提交、Actions、通知
 - 写入只在你点击后发生：建 Issue、评论、关 Issue、合并 PR、重跑、star、建仓库、标记通知已读
@@ -121,7 +122,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 - Star 按钮只做「加星」，不做取消（避免误触）
 - 列表只取前 100 个仓库；issue/PR 只取前 30 条
 - 合并 PR 固定 squash
-- 需要 DSH 0.2.x 的 sidebarRightTabs 服务（0.2.2-rc.5 已验证）
+- 需要 DSH 0.3.x 的 sidebarRightTabs 服务（0.3.0-rc.3 已验证）
 ## 许可证
 
 MIT，见 [LICENSE](LICENSE)。
