@@ -112,6 +112,9 @@ window.__ModuleLoader__.load({
       '源码和问题反馈都在 GitHub。': 'Source code and issue tracker live on GitHub.',
       '检查更新': 'Check for updates',
       '自述': 'README',
+      'README 加载失败': 'Failed to load README',
+      '重试': 'Retry',
+      '重新检查': 'Recheck',
       '首页': 'Home',
       '加载 README…': 'Loading README…',
       '这个仓库没有 README（自述文件）': 'This repository has no README',
@@ -489,7 +492,7 @@ window.__ModuleLoader__.load({
           window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data } }))
           return data
         } catch (error) {
-          return null
+          return { exists: false, failed: true, message: (error && error.message) || 'README 加载失败' }
         } finally {
           README_INFLIGHT.delete(fullName)
         }
@@ -1284,19 +1287,33 @@ window.__ModuleLoader__.load({
         if (!repoName) return
         let alive = true
         const cached = README_CACHE.get(repoName)
-        if (cached && cached.data) {
-          const d = cached.data
-          setReadme({ loading: false, text: d.exists ? d.text || '' : '', name: d.exists ? d.name || 'README.md' : '', error: d.exists ? (d.binary ? 'BINARY' : '') : 'NO_README' })
+        const cachedData = cached && cached.data
+        if (cachedData && cachedData.exists) {
+          setReadme({ loading: false, text: cachedData.text || '', name: cachedData.name || 'README.md', error: cachedData.binary ? 'BINARY' : '' })
         } else {
           setReadme({ loading: true, text: '', name: '', error: '' })
         }
         fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => {
-          if (!alive || !res) return
+          if (!alive) return
+          if (!res || res.failed) {
+            setReadme((prev) => (prev && prev.text ? prev : { loading: false, text: '', name: '', error: 'LOAD_ERROR' }))
+            return
+          }
           if (res.exists) setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', error: res.binary ? 'BINARY' : '' })
           else setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
         })
         return () => { alive = false }
       }, [repoName])
+
+      const reloadReadme = () => {
+        if (!repoName) return
+        setReadme({ loading: true, text: '', name: '', error: '' })
+        fetchReadme(repoName, (data.repo && data.repo.defaultBranch) || 'main').then((res) => {
+          if (!res || res.failed) { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
+          if (res.exists) setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', error: res.binary ? 'BINARY' : '' })
+          else setReadme({ loading: false, text: '', name: '', error: 'NO_README' })
+        })
+      }
 
       useEffect(() => {
         const onReadme = (event) => {
@@ -1519,18 +1536,20 @@ window.__ModuleLoader__.load({
           ? div(null,
               readme.loading
                 ? h('div', { className: 'ghc-loading' }, '加载 README…')
-                : readme.error && readme.error !== 'NO_README' && readme.error !== 'BINARY'
-                  ? div({ className: 'ghc-error' }, readme.error)
-                  : readme.text
-                    ? h('div', { className: 'ghc-readme-card' },
-                        h('div', { className: 'ghc-readme-head' },
-                          h(Icon, { name: 'file' }),
-                          span({ className: 'ghc-readme-name' }, readme.name || 'README.md'),
-                          h('button', { className: 'ghc-btn blue small', style: { marginLeft: 'auto' }, onClick: () => openExternal(repo.htmlUrl) }, '在 GitHub 打开'),
-                        ),
-                        h(Markdown, { text: readme.text }),
-                      )
-                    : h('div', { className: 'ghc-empty' }, readme.error === 'BINARY' ? 'README 是二进制文件' : '这个仓库没有 README（自述文件）'),
+                : readme.error === 'LOAD_ERROR'
+                  ? h('div', { className: 'ghc-empty' }, 'README 加载失败', h('button', { className: 'ghc-btn small', style: { marginLeft: 8 }, onClick: reloadReadme }, '重试'))
+                  : readme.error && readme.error !== 'NO_README' && readme.error !== 'BINARY'
+                    ? h('div', { className: 'ghc-empty' }, readme.error, h('button', { className: 'ghc-btn small', style: { marginLeft: 8 }, onClick: reloadReadme }, '重试'))
+                    : readme.text
+                      ? h('div', { className: 'ghc-readme-card' },
+                          h('div', { className: 'ghc-readme-head' },
+                            h(Icon, { name: 'file' }),
+                            span({ className: 'ghc-readme-name' }, readme.name || 'README.md'),
+                            h('button', { className: 'ghc-btn blue small', style: { marginLeft: 'auto' }, onClick: () => openExternal(repo.htmlUrl) }, '在 GitHub 打开'),
+                          ),
+                          h(Markdown, { text: readme.text }),
+                        )
+                      : h('div', { className: 'ghc-empty' }, readme.error === 'BINARY' ? 'README 是二进制文件' : '这个仓库没有 README（自述文件）', h('button', { className: 'ghc-btn small', style: { marginLeft: 8 }, onClick: reloadReadme }, '重新检查')),
             )
           : tab === 'files'
           ? div(null,
