@@ -99,7 +99,7 @@ window.__ModuleLoader__.load({
       '自动刷新': 'Auto refresh',
       '不自动刷新': 'Off',
       '切换账号': 'Switch account',
-      '解除 Token': 'Remove token',
+      '退出登录': 'Log out',
       '设置 Token': 'Set token',
       '设置 GitHub Token': 'Set GitHub token',
       '保存并验证': 'Save & verify',
@@ -315,6 +315,7 @@ window.__ModuleLoader__.load({
 
     const REFRESH_KEY = 'ghc.refresh.mins'
     const REFRESH = { timer: null, nextAt: 0, subs: new Set() }
+    let GH_CONNECTED = false
     const refreshMinutes = () => {
       try {
         const raw = localStorage.getItem(REFRESH_KEY)
@@ -329,10 +330,21 @@ window.__ModuleLoader__.load({
         try { cb() } catch (error) {}
       }
     }
+    const stopRefresh = () => {
+      if (REFRESH.timer) {
+        window.clearInterval(REFRESH.timer)
+        REFRESH.timer = null
+      }
+      REFRESH.nextAt = 0
+    }
     const scheduleRefresh = () => {
       if (REFRESH.timer) {
         window.clearInterval(REFRESH.timer)
         REFRESH.timer = null
+      }
+      if (!GH_CONNECTED) {
+        REFRESH.nextAt = 0
+        return
       }
       const minutes = refreshMinutes()
       if (!minutes) {
@@ -357,6 +369,7 @@ window.__ModuleLoader__.load({
       }
     }
     const refreshNow = () => {
+      if (!GH_CONNECTED) return
       scheduleRefresh()
       refreshSubscribers()
     }
@@ -366,6 +379,7 @@ window.__ModuleLoader__.load({
       }
     }
     const loadNotifications = async (force) => {
+      if (!GH_CONNECTED) return
       if (NOTIF.loading) return
       if (!force && NOTIF.data && Date.now() - NOTIF.at < 30 * 1000) return
       NOTIF.loading = true
@@ -432,7 +446,7 @@ window.__ModuleLoader__.load({
         style.id = 'ghc-style'
         document.head.appendChild(style)
       }
-      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + '.ghc-title-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ghc-title-btn:hover { text-decoration: underline; }' + '.ghc-md-more { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(127,127,127,.18); font-size: 11.5px; line-height: 1.8; color: var(--dsw-alias-label-secondary, #5B6270); } .ghc-md-more-link { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }' + '.ghc-root { position: relative; } .ghc-modal-mask.ghc-modal-local { position: absolute; padding: 12px; } .ghc-modal-mask.ghc-modal-local .ghc-modal { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-sizing: border-box; } .ghc-modal-mask.ghc-modal-local .ghc-modal-actions { position: sticky; bottom: -13px; background: var(--dsw-alias-bg-layer-1, #fff); padding-bottom: 2px; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
+      style.textContent = CSS + CAP_CSS + THEME_CSS + BUTTON_CSS + VIVID_CSS + HEAD_CSS + SEARCHBAR_CSS + FILE_CSS + ACTIONSBAR_CSS + SPLIT_CSS + SETTINGS_CSS + README_CSS + '.ghc-markdown .ghc-link { color: #4F7CF7; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .ghc-markdown .ghc-link:hover { opacity: .75; } .ghc-markdown .ghc-md-img-el { display: inline-block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(127,127,127,.18); vertical-align: middle; } .ghc-markdown .ghc-md-linkwrap { cursor: pointer; }' + '.ghc-title-btn { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ghc-title-btn:hover { text-decoration: underline; }' + '.ghc-md-more { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(127,127,127,.18); font-size: 11.5px; line-height: 1.8; color: var(--dsw-alias-label-secondary, #5B6270); } .ghc-md-more-link { border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }' + '.ghc-root { position: relative; } .ghc-modal-mask.ghc-modal-local { position: absolute; padding: 12px; } .ghc-modal-mask.ghc-modal-local .ghc-modal { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; box-sizing: border-box; } .ghc-modal-mask.ghc-modal-local .ghc-modal-actions { position: sticky; bottom: -13px; background: var(--dsw-alias-bg-layer-1, #fff); padding-bottom: 2px; }' + '.ghc-login-guide { text-align: center; padding: 26px 10px 18px; } .ghc-login-icon { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(79,124,247,.12); color: var(--ghc-blue, #4F7CF7); margin-bottom: 10px; } .ghc-login-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; } .ghc-login-desc { font-size: 12px; line-height: 1.7; color: var(--dsw-alias-label-secondary, #5B6270); max-width: 310px; margin: 0 auto 12px; } .ghc-login-steps { display: inline-block; text-align: left; font-size: 11.5px; line-height: 1.9; color: var(--dsw-alias-label-secondary, #5B6270); margin-bottom: 14px; } .ghc-login-guide .ghc-btn { display: block; margin: 0 auto; padding: 7px 16px; } .ghc-login-hint { font-size: 10.5px; color: var(--dsw-alias-label-secondary, #5B6270); margin-top: 10px; line-height: 1.6; }' + NOTIF_CSS + CAPMETA_CSS + TOPICS_CSS + HEADTIMER_CSS + BELL_CSS + HEADICON_CSS
     }
 
     const fmtNum = (n) => (typeof n === 'number' ? (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) : '—')
@@ -2109,7 +2123,26 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function Settings({ status, onSaveToken, onRefresh, onLoggedOut, onBack }) {
+    function LoginGuide({ onConnect }) {
+      return div({ className: 'ghc-login-guide' },
+        h('div', { className: 'ghc-login-icon' }, h(GuideIcon, { width: 34, height: 34 })),
+        h('div', { className: 'ghc-login-title' }, LANG === 'en' ? 'Connect GitHub to get started' : '连接 GitHub，开始使用控制台'),
+        h('div', { className: 'ghc-login-desc' }, LANG === 'en'
+          ? 'Add a GitHub token and browse repositories, issues / PRs, actions, notifications and READMEs right in the DSH sidebar.'
+          : '配置一个 GitHub Token 后，就能在 DSH 右侧栏查看仓库、Issue / PR、Actions、通知和 README，不用切到浏览器。'),
+        h('div', { className: 'ghc-login-steps' },
+          h('div', null, LANG === 'en' ? '1. Click the button below and paste a GitHub token' : '1. 点击下方按钮，粘贴一个 GitHub Token'),
+          h('div', null, LANG === 'en' ? '2. The console verifies it with GitHub, then stores it in the DSH credential store' : '2. 控制台会先向 GitHub 验证，通过后存入 DSH 凭据库'),
+          h('div', null, LANG === 'en' ? '3. Your repositories load automatically after saving' : '3. 保存成功后自动加载你的仓库'),
+        ),
+        h('button', { className: 'ghc-btn purple', onClick: onConnect }, LANG === 'en' ? 'Connect GitHub account' : '连接 GitHub 账号'),
+        h('div', { className: 'ghc-login-hint' }, LANG === 'en'
+          ? 'The token stays in the DSH credential store, never in the browser. Auto refresh is off while not connected.'
+          : 'Token 只保存在 DSH 凭据库，不会交给浏览器。未连接时不会自动刷新。'),
+      )
+    }
+
+    function Settings({ status, onSaveToken, onRefresh, onLoggedOut, onBack, openTokenModal, onTokenModalOpened }) {
       const [token, setToken] = useState('')
       const [busy, setBusy] = useState(false)
       const [message, setMessage] = useState('')
@@ -2124,6 +2157,14 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         request('/version').then((data) => setVersionInfo(data)).catch(() => {})
       }, [])
+
+      useEffect(() => {
+        if (!openTokenModal) return
+        setToken('')
+        setMessage('')
+        setTokenModal(true)
+        if (onTokenModalOpened) onTokenModalOpened()
+      }, [openTokenModal])
 
       const checkUpdate = async () => {
         setVersionMsg('')
@@ -2208,7 +2249,7 @@ window.__ModuleLoader__.load({
           if (onLoggedOut) onLoggedOut()
           else if (onRefresh) onRefresh()
           setRemoveConfirm(false)
-          setMessage('已解除 Token')
+          setMessage('已退出登录')
         } catch (error) {
           setMessage(error.message)
         } finally {
@@ -2236,14 +2277,14 @@ window.__ModuleLoader__.load({
 
         removeConfirm
           ? h(Modal, {
-              title: '解除 Token',
+              title: '退出登录',
               onClose: () => { if (!removeBusy) { setRemoveConfirm(false); setMessage('') } },
               onOk: removeToken,
-              okText: '解除 Token',
+              okText: '退出登录',
               busy: removeBusy,
               local: true,
             },
-              h('div', { className: 'ghc-hint' }, '将从 DSH 凭据库删除已保存的 GitHub Token（dsh-github/token）。解除后控制台显示未连接，GitHub 相关请求会失败；环境变量里的 Token 不受影响。'),
+              h('div', { className: 'ghc-hint' }, '将退出当前 GitHub 账号：删除 DSH 凭据库中的 Token（dsh-github/token），清空所有缓存并停止自动刷新。之后可以重新登录；环境变量里的 Token 不受影响。'),
               message ? div({ className: 'ghc-error', style: { fontSize: 11.5 } }, message) : null,
             )
           : null,
@@ -2301,7 +2342,7 @@ window.__ModuleLoader__.load({
               span(null, connected ? '已连接 @' + accountLogin : '未连接'),
               h('button', { className: 'ghc-btn purple small', onClick: () => { setToken(''); setMessage(''); setTokenModal(true) } }, connected ? '切换账号' : '设置 Token'),
               connected && source === 'credential-store'
-                ? h('button', { className: 'ghc-btn danger small', onClick: () => { setMessage(''); setRemoveConfirm(true) } }, '解除 Token')
+                ? h('button', { className: 'ghc-btn danger small', onClick: () => { setMessage(''); setRemoveConfirm(true) } }, '退出登录')
                 : null,
             ),
           ),
@@ -2443,6 +2484,7 @@ window.__ModuleLoader__.load({
       const [repoLoading, setRepoLoading] = useState(false)
       const [repoError, setRepoError] = useState('')
       const [view, setView] = useState('overview')
+      const [tokenIntent, setTokenIntent] = useState(false)
       const [orgLogin, setOrgLogin] = useState('')
       const [repoFrom, setRepoFrom] = useState('overview')
       const [searchQuery, setSearchQuery] = useState('')
@@ -2457,11 +2499,13 @@ window.__ModuleLoader__.load({
       const [toast, setToast] = useState(null)
       const [notifSnap, setNotifSnap] = useState({ data: null, loading: false, error: '' })
       const [clock, setClock] = useState(Date.now())
+      const isConnected = !!(status && status.connected)
 
       useEffect(() => {
         const id = window.setInterval(() => setClock(Date.now()), 1000)
         return () => window.clearInterval(id)
       }, [])
+
 
 
 
@@ -2524,6 +2568,17 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      useEffect(() => {
+        GH_CONNECTED = isConnected
+        if (isConnected) {
+          scheduleRefresh()
+          loadNotifications(true)
+          loadSummary(true)
+        } else {
+          stopRefresh()
+        }
+      }, [isConnected, loadSummary])
+
       const loadRepo = useCallback(async (fullName) => {
         setRepoLoading(true)
         setRepoError('')
@@ -2543,7 +2598,8 @@ window.__ModuleLoader__.load({
         setSummary(null)
         setSummaryError('')
         setSummaryLoading(false)
-        setStatus(null)
+        setStatus({ connected: false, source: 'none' })
+        setTokenIntent(false)
         setRepoName('')
         setRepoData(null)
         setRepoError('')
@@ -2555,13 +2611,18 @@ window.__ModuleLoader__.load({
         setSearchPage(1)
         setSearchError('')
         setView('settings')
+        GH_CONNECTED = false
+        stopRefresh()
         try { window.dispatchEvent(new Event('ghc-logout')) } catch (error) {}
       }, [])
 
-      useEffect(() => subscribeRefresh(() => {
-        loadSummary(true)
-        loadNotifications(true)
-      }), [loadSummary])
+      useEffect(() => {
+        if (!isConnected) return
+        return subscribeRefresh(() => {
+          loadSummary(true)
+          loadNotifications(true)
+        })
+      }, [isConnected, loadSummary])
 
       useEffect(() => {
         const onSummary = (event) => {
@@ -2637,9 +2698,8 @@ window.__ModuleLoader__.load({
       }
 
       useEffect(() => {
-        loadSummary()
         loadStatus()
-      }, [loadSummary, loadStatus])
+      }, [loadStatus])
 
       useEffect(() => {
         const sync = () => setCapsuleOn(capsuleEnabled())
@@ -2796,22 +2856,29 @@ window.__ModuleLoader__.load({
                 : '账号 / 组织 / 仓库状态',
             ),
           ),
-          h('span', { className: 'ghc-head-timer', title: '距离下次自动刷新' }, refreshPill),
-          h('button', {
-            className: 'ghc-iconbtn' + (notifSnap.data && notifSnap.data.unreadCount ? ' has-badge' : ''),
-            style: { position: 'relative' },
-            title: '通知',
-            onClick: () => { setView('notifications'); loadNotifications(true) },
-          },
-            h(Icon, { name: 'bell' }),
-            notifSnap.data && notifSnap.data.unreadCount
-              ? h('span', { className: 'ghc-bell-badge' }, notifSnap.data.unreadCount > 99 ? '99+' : String(notifSnap.data.unreadCount))
-              : null,
-          ),
-          h('button', { className: 'ghc-iconbtn', title: '刷新', onClick: refresh, disabled: refreshBusy }, h(Icon, { name: 'refresh' })),
+          isConnected
+            ? h('span', { className: 'ghc-head-timer', title: '距离下次自动刷新' }, refreshPill)
+            : h('span', { className: 'ghc-muted', style: { fontSize: 11, color: 'rgba(255,255,255,.88)' } }, LANG === 'en' ? 'Not connected' : '未登录'),
+          isConnected
+            ? h('button', {
+                className: 'ghc-iconbtn' + (notifSnap.data && notifSnap.data.unreadCount ? ' has-badge' : ''),
+                style: { position: 'relative' },
+                title: '通知',
+                onClick: () => { setView('notifications'); loadNotifications(true) },
+              },
+                h(Icon, { name: 'bell' }),
+                notifSnap.data && notifSnap.data.unreadCount
+                  ? h('span', { className: 'ghc-bell-badge' }, notifSnap.data.unreadCount > 99 ? '99+' : String(notifSnap.data.unreadCount))
+                  : null,
+              )
+            : null,
+          isConnected
+            ? h('button', { className: 'ghc-iconbtn', title: '刷新', onClick: refresh, disabled: refreshBusy }, h(Icon, { name: 'refresh' }))
+            : null,
           h('button', { className: 'ghc-iconbtn', title: '设置', onClick: () => setView(view === 'settings' ? 'overview' : 'settings') }, h(Icon, { name: 'gear' })),
         ),
-        h('div', { className: 'ghc-searchbar' },
+        isConnected
+          ? h('div', { className: 'ghc-searchbar' },
           h(Icon, { name: 'search', size: 13 }),
           h('input', {
             className: 'ghc-searchbar-input',
@@ -2834,8 +2901,9 @@ window.__ModuleLoader__.load({
             h('option', { value: 'code' }, '代码'),
           ),
           h('button', { className: 'ghc-btn primary small', onClick: submitSearch, disabled: !searchQuery.trim() || searchLoading }, searchLoading ? '搜索中' : '搜索'),
-        ),
-        view === 'overview'
+        )
+          : null,
+        view === 'overview' && isConnected
           ? h('div', { className: 'ghc-actions-bar' },
               h('button', { className: 'ghc-btn blue', onClick: refresh, disabled: refreshBusy },
                 h(Icon, { name: 'refresh' }), refreshBusy ? '刷新中…' : '刷新数据'),
@@ -2848,7 +2916,9 @@ window.__ModuleLoader__.load({
             )
           : null,
         h('div', { className: 'ghc-scroll' },
-          view === 'notifications'
+          view === 'overview' && status && !isConnected
+            ? h(LoginGuide, { onConnect: () => { setView('settings'); setTokenIntent(true) } })
+            : view === 'notifications'
             ? h(NotificationsView, {
                 data: notifSnap.data,
                 loading: notifSnap.loading,
@@ -2860,7 +2930,7 @@ window.__ModuleLoader__.load({
                 onRefresh: () => loadNotifications(true),
               })
             : view === 'settings'
-            ? h(Settings, { status, onSaveToken: saveToken, onRefresh: () => { loadStatus(); loadSummary(true); loadNotifications(true) }, onLoggedOut: logout, onBack: () => setView('overview') })
+            ? h(Settings, { status, onSaveToken: saveToken, onRefresh: () => { loadStatus(); loadSummary(true); loadNotifications(true) }, onLoggedOut: logout, onBack: () => setView('overview'), openTokenModal: tokenIntent, onTokenModalOpened: () => setTokenIntent(false) })
             : view === 'search'
               ? h(SearchView, {
                   query: searchQuery,
