@@ -483,8 +483,63 @@ window.__ModuleLoader__.load({
 
     const README_CACHE = new Map()
     const README_INFLIGHT = new Map()
+    const README_STORE_KEY = 'ghc.readme.persist.v1'
+    const README_PERSIST = new Map()
+    let readmePersistTimer = null
+    const readmePersistKey = (repo, lang, path) => repo + '|' + lang + '|' + (path || '')
+    const saveReadmePersist = () => {
+      if (readmePersistTimer) return
+      readmePersistTimer = setTimeout(() => {
+        readmePersistTimer = null
+        try {
+          const sorted = Array.from(README_PERSIST.entries()).sort((a, b) => ((b[1] && b[1].at) || 0) - ((a[1] && a[1].at) || 0))
+          const out = {}
+          let total = 0
+          let count = 0
+          for (const pair of sorted) {
+            const parts = pair[0].split('|')
+            if (parts.length !== 3) continue
+            const len = pair[1] && pair[1].data && pair[1].data.text ? pair[1].data.text.length : 0
+            if (total + len > 1200000) continue
+            out[pair[0]] = pair[1]
+            total += len
+            count += 1
+            if (count >= 10) break
+          }
+          localStorage.setItem(README_STORE_KEY, JSON.stringify(out))
+        } catch (error) {}
+      }, 300)
+    }
+    const hydrateReadmeCache = () => {
+      README_CACHE.clear()
+      for (const pair of README_PERSIST) {
+        const parts = pair[0].split('|')
+        if (parts.length !== 3 || parts[1] !== LANG || parts[2] !== '' || !pair[1] || !pair[1].data) continue
+        README_CACHE.set(parts[0], { at: pair[1].at || 0, ref: '', data: pair[1].data, pushedAt: pair[1].pushedAt })
+      }
+    }
+    const setReadmePushedAt = (repo, lang, path, pushedAt) => {
+      const key = readmePersistKey(repo, lang, path || '')
+      const entry = README_PERSIST.get(key)
+      if (entry) {
+        entry.pushedAt = pushedAt
+        saveReadmePersist()
+      }
+      if (!path && lang === LANG) {
+        const mem = README_CACHE.get(repo)
+        if (mem) mem.pushedAt = pushedAt
+      }
+    }
+    try {
+      const storedRaw = localStorage.getItem(README_STORE_KEY)
+      if (storedRaw) {
+        const stored = JSON.parse(storedRaw)
+        for (const key of Object.keys(stored || {})) README_PERSIST.set(key, stored[key])
+      }
+    } catch (error) {}
+    hydrateReadmeCache()
     if (typeof window !== 'undefined') {
-      window.addEventListener('ghc-lang-change', () => { README_CACHE.clear() })
+      window.addEventListener('ghc-lang-change', () => { hydrateReadmeCache() })
     }
     const fetchReadme = (fullName, ref, raw, path) => {
       if (!fullName) return Promise.resolve(null)
@@ -494,17 +549,32 @@ window.__ModuleLoader__.load({
       const task = (async () => {
         try {
           const data = await request('/readme?repo=' + encodeURIComponent(fullName) + (ref ? '&ref=' + encodeURIComponent(ref) : '') + (raw ? '&raw=1' : '') + (path ? '&path=' + encodeURIComponent(path) : '') + '&lang=' + encodeURIComponent(lang))
-          if (!path && LANG === lang) {
+          if (!path) {
+            if (LANG !== lang) return data
             const prevEntry = README_CACHE.get(fullName)
             let merged = data
             if (data.tooLarge && !data.text && prevEntry && prevEntry.data && prevEntry.data.text) {
               merged = { ...data, text: prevEntry.data.text, truncated: !!prevEntry.data.truncated }
             }
             README_CACHE.set(fullName, { at: Date.now(), ref: ref || '', data: merged, pushedAt: prevEntry ? prevEntry.pushedAt : undefined })
+            const pkey = readmePersistKey(fullName, lang, '')
+            const prevPersist = README_PERSIST.get(pkey)
+            README_PERSIST.set(pkey, { at: Date.now(), data: merged, pushedAt: prevEntry && prevEntry.pushedAt ? prevEntry.pushedAt : (prevPersist ? prevPersist.pushedAt : undefined) })
+            saveReadmePersist()
             window.dispatchEvent(new CustomEvent('ghc-readme-data', { detail: { repo: fullName, data: merged } }))
             return merged
           }
-          return data
+          {
+            const pkey = readmePersistKey(fullName, lang, path)
+            const prevPersist = README_PERSIST.get(pkey)
+            let merged = data
+            if (data && data.tooLarge && !data.text && prevPersist && prevPersist.data && prevPersist.data.text) {
+              merged = { ...data, text: prevPersist.data.text, truncated: !!prevPersist.data.truncated }
+            }
+            README_PERSIST.set(pkey, { at: Date.now(), data: merged, pushedAt: prevPersist ? prevPersist.pushedAt : undefined })
+            saveReadmePersist()
+            return merged
+          }
         } catch (error) {
           return { exists: false, failed: true, message: (error && error.message) || 'README 加载失败' }
         } finally {
@@ -529,10 +599,10 @@ window.__ModuleLoader__.load({
             const entry = README_CACHE.get(repo.fullName)
             if (!entry || !res || !res.exists) return
             if (res.tooLarge) {
-              if (entry.pushedAt && repo.pushedAt && entry.pushedAt !== repo.pushedAt) entry.pushedAt = ''
+              if (entry.pushedAt && repo.pushedAt && entry.pushedAt !== repo.pushedAt) setReadmePushedAt(repo.fullName, LANG, '', '')
               return
             }
-            if (repo.pushedAt) entry.pushedAt = repo.pushedAt
+            if (repo.pushedAt) setReadmePushedAt(repo.fullName, LANG, '', repo.pushedAt)
           })
         }
         let extra = 0
@@ -1391,13 +1461,12 @@ window.__ModuleLoader__.load({
               setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' })
               return
             }
-            const latest = README_CACHE.get(repoName)
-            if (latest && currentPush) latest.pushedAt = currentPush
+            if (currentPush) setReadmePushedAt(repoName, LANG, '', currentPush)
             setReadme({ loading: false, text: full.text || '', name: full.name || res.name || 'README.md', truncated: !!full.truncated, error: full.binary ? 'BINARY' : '' })
           })
           return
         }
-        if (entry && currentPush) entry.pushedAt = currentPush
+        if (currentPush) setReadmePushedAt(repoName, LANG, '', currentPush)
         setReadme({ loading: false, text: res.text || '', name: res.name || 'README.md', truncated: !!res.truncated, error: res.binary ? 'BINARY' : '' })
       }
 
@@ -1426,20 +1495,39 @@ window.__ModuleLoader__.load({
         try { clean = decodeURIComponent(clean) } catch (error) {}
         clean = clean.replace(/^\.\//, '').replace(/^\/+/, '')
         if (!clean) return
+        const ref = (data.repo && data.repo.defaultBranch) || 'main'
+        const currentPush = (data.repo && data.repo.pushedAt) || ''
+        const cacheKey = readmePersistKey(repoName, LANG, clean)
+        const persisted = README_PERSIST.get(cacheKey)
+        let hit = persisted
+        let isDefault = false
+        const defEntry = README_CACHE.get(repoName)
+        if (defEntry && defEntry.data && defEntry.data.text && defEntry.data.name === clean) {
+          hit = { data: defEntry.data, pushedAt: defEntry.pushedAt }
+          isDefault = true
+        }
+        if (hit && hit.data && hit.data.text && hit.pushedAt && currentPush && hit.pushedAt === currentPush) {
+          setReadmePath(isDefault ? '' : clean)
+          setReadme({ loading: false, text: hit.data.text || '', name: hit.data.name || clean, truncated: !!hit.data.truncated, error: hit.data.binary ? 'BINARY' : '' })
+          return
+        }
         setReadmePath(clean)
         setReadme({ loading: true, text: '', name: '', error: '' })
-        const ref = (data.repo && data.repo.defaultBranch) || 'main'
+        const showLoaded = (doc) => {
+          if (currentPush) setReadmePushedAt(repoName, LANG, clean, currentPush)
+          setReadme({ loading: false, text: doc.text || '', name: doc.name || clean, truncated: !!doc.truncated, error: doc.binary ? 'BINARY' : '' })
+        }
         fetchReadme(repoName, ref, false, clean).then((res) => {
           if (!res || res.failed) { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
           if (!res.exists) { setReadme({ loading: false, text: '', name: '', error: 'NO_README' }); return }
-          if (res.tooLarge && !res.text) {
+          if (res.tooLarge) {
             fetchReadme(repoName, ref, true, clean).then((full) => {
               if (!full || full.failed) { setReadme({ loading: false, text: '', name: '', error: 'LOAD_ERROR' }); return }
-              setReadme({ loading: false, text: full.text || '', name: full.name || clean, truncated: !!full.truncated, error: full.binary ? 'BINARY' : '' })
+              showLoaded(full)
             })
             return
           }
-          setReadme({ loading: false, text: res.text || '', name: res.name || clean, truncated: !!res.truncated, error: res.binary ? 'BINARY' : '' })
+          showLoaded(res)
         })
       }
 

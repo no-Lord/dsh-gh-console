@@ -20,7 +20,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.17/dsh-github-console-0.1.17.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.18/dsh-github-console-0.1.18.tgz
 
 ### 配置 token
 
@@ -59,6 +59,7 @@ DSH 右侧栏的 GitHub 控制台：账号 / 组织 / 仓库状态看板 + 常�
 - GitHub 全站搜索：顶栏下方常驻搜索栏，支持 仓库 / Issues / 用户 / 代码 四种类型，按 star 排序搜任意公开仓库（支持 language:/stars: 等 GitHub 语法），点结果直接看 issue/PR
 - 仓库列表：本地搜索、按最近推送 / star / issue 数 / 名称排序，公开/私有过滤
 - 自述图片：README 里的 `![alt](path)`、HTML `<img>` 和徽章链接会直接显示图片；仓库内相对路径经带 token 的 `/github-console/api/image` 代理加载（私有仓库可用，单图上限 20MB），外链图片直接加载
+- 自述本地缓存：README（含各语言版本 README.zh.md / README.md 等）按 仓库+语言+路径 存到 localStorage，⌘R 刷新页面后仍可直接显示；再次打开仓库或切换已加载过的语言立即显示，不再等待网络
 - 自述缓存：已加载的 README 按仓库缓存（记录 pushedAt）；仓库未更新时再次打开直接复用缓存、不再重新请求；手动刷新 / 仓库 push 后才重新拉取；大 README 的预取不会再把已缓存的正文清空
 - 自述多语言：仓库若有 README.zh.md / README.en.md 等语言变体，默认按控制台设置的语言（中/英）自动选择；切换控制台语言会重新加载对应自述
 - 自述内切换：README 里的相对 Markdown 链接（如 English / 简体中文）点击直接在面板内加载，不跳浏览器
