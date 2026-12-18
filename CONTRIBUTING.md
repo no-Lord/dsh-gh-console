@@ -4,8 +4,8 @@
 
 This plugin is plain JavaScript (no build step).
 
-    git clone https://github.com/no-Lord/dsh-github-console.git
-    cd dsh-github-console
+    git clone https://github.com/no-Lord/dsh-gh-console.git
+    cd dsh-gh-console
     node --check client.js
     node --check lib/index.js
 

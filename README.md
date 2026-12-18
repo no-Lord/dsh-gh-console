@@ -9,14 +9,14 @@
 前置：DSH 0.3.x（在 0.3.0-rc.3 上验证）、Node >= 22。
 
 ```sh
-dsh plugin --profile desktop add github:no-Lord/dsh-github-console
+dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 ```
 
 把 desktop 换成你实际使用的 profile 名（web / headless 等）。装完完全退出并重开 DSH，右侧栏「开始」里会出现「GitHub 控制台」。
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.32/dsh-github-console-0.1.32.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.33/dsh-gh-console-0.1.33.tgz
 
 ### 配置 token
 
@@ -29,7 +29,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-github-console
 
 ### 卸载
 
-    dsh plugin --profile desktop remove dsh-github-console
+    dsh plugin --profile desktop remove dsh-gh-console
 
 ## 界面预览
 

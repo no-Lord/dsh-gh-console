@@ -9,14 +9,14 @@ Find GitHub repositories, read code, manage issues and check CI in the DeepSeek 
 Requires DSH 0.3.x (verified on 0.3.0-rc.3) and Node >= 22.
 
 ```sh
-dsh plugin --profile desktop add github:no-Lord/dsh-github-console
+dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 ```
 
 Replace desktop with the profile you actually use (web / headless / ...). Fully quit and reopen DSH afterwards; a "GitHub Console" entry appears in the right sidebar guide.
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-github-console/releases/download/v0.1.32/dsh-github-console-0.1.32.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.33/dsh-gh-console-0.1.33.tgz
 
 ### Token
 
@@ -29,7 +29,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 
 ### Uninstall
 
-    dsh plugin --profile desktop remove dsh-github-console
+    dsh plugin --profile desktop remove dsh-gh-console
 
 ## Screenshots
 

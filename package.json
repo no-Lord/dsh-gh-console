@@ -1,6 +1,6 @@
 {
-  "name": "dsh-github-console",
-  "version": "0.1.32",
+  "name": "dsh-gh-console",
+  "version": "0.1.33",
   "type": "module",
   "description": "GitHub console in the DSH right sidebar: account/org/repo dashboard, issues/PRs, file browser, notifications and common actions",
   "keywords": [
@@ -15,11 +15,11 @@
   "author": "chen7712369 <chen7712369@users.noreply.github.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/no-Lord/dsh-github-console.git"
+    "url": "git+https://github.com/no-Lord/dsh-gh-console.git"
   },
-  "homepage": "https://github.com/no-Lord/dsh-github-console#readme",
+  "homepage": "https://github.com/no-Lord/dsh-gh-console#readme",
   "bugs": {
-    "url": "https://github.com/no-Lord/dsh-github-console/issues"
+    "url": "https://github.com/no-Lord/dsh-gh-console/issues"
   },
   "exports": {
     ".": "./lib/index.js",

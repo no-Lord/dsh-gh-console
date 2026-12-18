@@ -1,5 +1,5 @@
 /**
- * dsh-github-console · Client 半
+ * dsh-gh-console · Client 半
  *
  * 右侧栏页签「GitHub 控制台」：
  *   概览（账号 / 组织 / 仓库）→ 仓库详情（Issues / PR / Actions / 提交）→ 设置（token 状态）。
@@ -7,7 +7,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-github-console',
+  id: 'dsh-gh-console',
   factory(require) {
     const React = require('react')
     const { useCallback, useEffect, useMemo, useRef, useState } = React
@@ -2460,9 +2460,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ghc-field' },
             span({ className: 'ghc-field-label' }, '源码'),
             div({ className: 'ghc-field-body' },
-              h('button', { className: 'ghc-btn small', onClick: () => openExternal('https://github.com/no-Lord/dsh-github-console') }, 'GitHub 仓库'),
-              h('button', { className: 'ghc-btn small', onClick: () => openExternal('https://github.com/no-Lord/dsh-github-console/issues') }, '问题反馈'),
-              h('button', { className: 'ghc-btn small', onClick: () => openExternal('https://github.com/no-Lord/dsh-github-console/releases') }, '更新日志'),
+              h('button', { className: 'ghc-btn small', onClick: () => openExternal('https://github.com/no-Lord/dsh-gh-console') }, 'GitHub 仓库'),
+              h('button', { className: 'ghc-btn small', onClick: () => openExternal('https://github.com/no-Lord/dsh-gh-console/issues') }, '问题反馈'),
+              h('button', { className: 'ghc-btn small', onClick: () => openExternal('https://github.com/no-Lord/dsh-gh-console/releases') }, '更新日志'),
             ),
           ),
           h('div', { className: 'ghc-field' },
