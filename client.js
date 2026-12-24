@@ -1101,7 +1101,7 @@ window.__ModuleLoader__.load({
       }, [])
 
       useEffect(() => {
-        if (!open) return
+        if (!enabled) return
         const snap = () => {
           const root = rootRef.current
           if (!root) return
@@ -1131,7 +1131,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('resize', snap)
           if (observer) observer.disconnect()
         }
-      }, [open])
+      }, [open, enabled])
 
       const startDrag = (e) => {
         if (e.button !== 0) return
