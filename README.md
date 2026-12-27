@@ -16,7 +16,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.43/dsh-gh-console-0.1.43.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.44/dsh-gh-console-0.1.44.tgz
 
 ### 配置 token
 
