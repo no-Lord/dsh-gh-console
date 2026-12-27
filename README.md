@@ -75,6 +75,7 @@ dsh plugin --profile desktop remove dsh-gh-console
 
 - **搜索与概览**：GitHub 全站搜索（仓库 / Issues / 用户 / 代码）、个人与组织概览、API 配额、仓库排序与公开/私有筛选。
 - **仓库阅读**：文件页左右分栏预览、分支切换、只读文本预览、Issues / PR / 最近提交；README 相对链接在面板内打开，图片加载中显示加载占位、失败有提示。
+- **README 渲染**：使用 marked + DOMPurify 渲染 GFM Markdown 与安全的 HTML；支持表格、任务列表、删除线，以及第三方 README 常见的 `<a>`、`<picture>`、`<details>`、HTML 表格和 `<img>`；保留私有仓库图片代理与加载 / 失败占位。
 - **Issue、PR 与 Actions**：查看列表和详情；新建或关闭 Issue、评论、合并 PR、重跑 CI，以及 Star / 取消 Star。
 - **仓库管理**：新建仓库（个人或组织、公开或私有）。
 - **通知**：未读角标；通知列表与面板内详情（Issue/PR 正文评论、Commit、Release、Actions），支持标记已读。
@@ -105,6 +106,8 @@ dsh plugin --profile desktop remove dsh-gh-console
 - `lib/index.js`：host 半，注册 WebServer 路由，代理 GitHub REST，读写 DSH credential store，处理翻译、缓存与更新。
 - `client.js`：client 半，`window.__ModuleLoader__` bundle，注册右侧栏页签、悬浮胶囊和全部界面。
 - `cordis.patch.yml`：host 插件入口配置。
+
+第三方库：marked（MIT）与 DOMPurify（Apache-2.0 / MPL-2.0），许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 欢迎 Issue 和 PR！报告问题时请附上 DSH 版本、插件版本和复现步骤；修改界面文案或翻译时，请同步更新 8 种语言。
 

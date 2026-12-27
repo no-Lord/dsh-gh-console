@@ -77,6 +77,7 @@ The interface is fully available in all 8 DSH languages: **中文, English, 日�
 
 - **Search & overview**: global GitHub search (repositories, issues, users, code), personal and organization overviews, API quota, sorting and public/private filter.
 - **Repository reading**: split file/code preview, branch switching, read-only text previews, issues, pull requests and recent commits; README relative links open inside the panel, and images show loading placeholders or failure markers.
+- **README rendering**: uses marked + DOMPurify for GFM Markdown and safe HTML; renders tables, task lists, strikethrough, and the HTML links, picture, details, tables and images common in third-party READMEs. Private-repository image proxying and loading/failure placeholders remain.
 - **Issues, PRs & Actions**: view lists and details; create or close issues, comment, merge PRs, re-run CI, and star / unstar repositories.
 - **Repository management**: create repositories (personal or organization, public or private).
 - **Notifications**: unread badge, in-panel notification details (issue/PR bodies and comments, commits, releases, Actions) and mark-as-read controls.
@@ -107,6 +108,8 @@ The plugin consists of two halves and one entry configuration:
 - `lib/index.js` — host half: registers WebServer routes, proxies GitHub REST, reads/writes the DSH credential store, and handles translation, caching and updates.
 - `client.js` — client half: a `window.__ModuleLoader__` bundle that registers the right-sidebar tab, floating capsule and all UI.
 - `cordis.patch.yml` — host plugin entry configuration.
+
+Third-party libraries: marked (MIT) and DOMPurify (Apache-2.0 / MPL-2.0); see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Issues and PRs are welcome! When reporting a problem, include your DSH version, plugin version and steps to reproduce. If you change UI copy or translations, update all 8 languages.
 
