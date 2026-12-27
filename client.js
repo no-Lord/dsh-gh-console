@@ -2094,6 +2094,200 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function NotificationDetail({ item, translatedTitle, onBack, onOpen }) {
+      const LN = (zh, en) => (LANG === 'en' ? en : zh)
+      const [payload, setPayload] = useState(null)
+      const [loading, setLoading] = useState(true)
+      const [error, setError] = useState('')
+      const [tick, setTick] = useState(0)
+
+      useEffect(() => {
+        let alive = true
+        setLoading(true)
+        setError('')
+        request('/notification-detail?id=' + encodeURIComponent(item.id) + (tick ? '&force=1' : ''))
+          .then((data) => { if (alive) setPayload(data) })
+          .catch((issue) => { if (alive) setError(issue && issue.message ? issue.message : String(issue)) })
+          .then(() => { if (alive) setLoading(false) })
+        return () => { alive = false }
+      }, [item.id, tick])
+
+      const detail = payload && payload.detail
+      const open = (url) => { if (url) onOpen(url) }
+      const cardStyle = { border: '1px solid rgba(127,127,127,.18)', borderRadius: 12, padding: '10px 12px', background: 'var(--dsw-alias-bg-layer-1, #fff)', marginBottom: 8 }
+      const metaStyle = { fontSize: 11, color: 'var(--dsw-alias-label-secondary, #5B6270)', lineHeight: 1.7 }
+      const avatar = (src, login, size) => src
+        ? h('img', { src, alt: login || '', style: { width: size || 18, height: size || 18, borderRadius: '50%', flex: 'none' } })
+        : null
+      const authorLine = (d) => h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '4px 0 6px', fontSize: 11.5 } },
+        avatar(d.avatarUrl, d.author),
+        d.author ? h('strong', null, d.author) : null,
+        d.createdAt ? span({ style: metaStyle }, relTime(d.createdAt)) : null,
+        d.updatedAt && d.createdAt && d.updatedAt !== d.createdAt ? span({ style: metaStyle }, ' · ' + LN('更新于 ', 'updated ') + relTime(d.updatedAt)) : null,
+      )
+      const stateLabel = (d) => {
+        let state = d.state || d.conclusion || ''
+        if (state === 'merged') state = LN('已合并', 'merged')
+        else if (state === 'open') state = LN('打开', 'open')
+        else if (state === 'closed') state = LN('已关闭', 'closed')
+        else if (state === 'failure') state = LN('失败', 'failure')
+        else if (state === 'success') state = LN('成功', 'success')
+        else if (state === 'cancelled') state = LN('已取消', 'cancelled')
+        else if (state === 'in_progress') state = LN('进行中', 'in progress')
+        else if (state === 'queued') state = LN('排队中', 'queued')
+        else if (state === 'startup_failure') state = LN('启动失败', 'startup failure')
+        else if (state === 'timed_out') state = LN('超时', 'timed out')
+        else if (state === 'skipped') state = LN('已跳过', 'skipped')
+        else if (state === 'cancelled' || state === 'canceled') state = LN('已取消', 'cancelled')
+        else if (state === 'neutral') state = LN('中性', 'neutral')
+        else if (state === 'action_required') state = LN('需要处理', 'action required')
+        else if (state === 'stale') state = LN('已过期', 'stale')
+        return state ? h('span', { className: 'ghc-label' }, state) : null
+      }
+      const header = div(null,
+        h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' ' + LN('返回通知', 'Back to notifications')),
+        h('div', { className: 'ghc-head-row' },
+          h('div', { className: 'ghc-h2' }, translatedTitle || item.title),
+          h('div', { className: 'ghc-head-actions' },
+            h('button', { className: 'ghc-btn small', onClick: () => setTick((n) => n + 1), disabled: loading }, loading ? LN('刷新中…', 'Refreshing…') : LN('刷新', 'Refresh')),
+            h('button', { className: 'ghc-btn blue small', onClick: () => open((detail && detail.htmlUrl) || item.url) }, LN('在 GitHub 打开', 'Open on GitHub')),
+          ),
+        ),
+        div({ style: { ...metaStyle, marginBottom: 8 } },
+          span(null, item.repo),
+          item.type ? span(null, ' · ' + item.type) : null,
+          item.reason ? span(null, ' · ' + item.reason) : null,
+          item.updatedAt ? span(null, ' · ' + relTime(item.updatedAt)) : null,
+        ),
+        error ? div({ className: 'ghc-error' }, error) : null,
+      )
+      if (loading && !detail) return div(null, header, h('div', { className: 'ghc-loading' }, LN('加载通知内容…', 'Loading notification…')))
+      if (!detail) return div(null, header, h('div', { className: 'ghc-empty' }, LN('没有内容', 'No content')))
+
+      if (detail.kind === 'issue' || detail.kind === 'pull') {
+        const comments = detail.comments || []
+        const labels = detail.labels || []
+        return div(null, header,
+          h('div', { style: cardStyle },
+            h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 } },
+              span({ className: 'ghc-num' }, '#' + detail.number),
+              h('strong', { style: { fontSize: 13 } }, detail.title || item.title),
+              detail.draft ? h('span', { className: 'ghc-label' }, 'draft') : null,
+              stateLabel(detail),
+              ...labels.map((label) => h('span', { key: label, className: 'ghc-label' }, label)),
+            ),
+            authorLine(detail),
+            detail.body
+              ? h(Markdown, { text: detail.body, onLink: open })
+              : h('div', { className: 'ghc-muted', style: { fontSize: 11 } }, LN('没有描述', 'No description')),
+            detail.kind === 'pull' && detail.head
+              ? div({ style: { ...metaStyle, marginTop: 6 } }, span(null, detail.head + ' → ' + detail.base), span(null, ' · +' + detail.additions + ' / −' + detail.deletions + ' · ' + detail.changedFiles + ' ' + LN('个文件变更', 'files changed')))
+              : null,
+          ),
+          h('div', { className: 'ghc-sec-title', style: { marginTop: 10 } }, h('span', null, LN('评论', 'Comments') + ' (' + (detail.commentsCount || comments.length) + ')')),
+          comments.length
+            ? comments.map((comment) => h('div', { key: comment.id, style: cardStyle },
+                h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
+                  avatar(comment.avatarUrl, comment.author, 16),
+                  h('strong', { style: { fontSize: 11.5 } }, comment.author || 'ghost'),
+                  comment.latest ? h('span', { className: 'ghc-label' }, LN('最新', 'latest')) : null,
+                  span({ style: metaStyle }, relTime(comment.createdAt)),
+                  h('button', { className: 'ghc-btn small', style: { marginLeft: 'auto' }, onClick: () => open(comment.htmlUrl) }, LN('打开', 'Open')),
+                ),
+                h(Markdown, { text: comment.body || '', onLink: open }),
+              ))
+            : h('div', { className: 'ghc-empty' }, LN('还没有评论', 'No comments yet')),
+        )
+      }
+
+      if (detail.kind === 'commit') {
+        return div(null, header,
+          h('div', { style: cardStyle },
+            h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' } },
+              h('strong', null, detail.sha ? detail.sha.slice(0, 10) : ''),
+              detail.stats ? span({ style: metaStyle }, '+' + detail.stats.additions + ' / −' + detail.stats.deletions + ' · ' + detail.stats.total + ' ' + LN('变更', 'changes')) : null,
+            ),
+            authorLine(detail),
+            h(Markdown, { text: detail.body || detail.title || '', onLink: open }),
+          ),
+          detail.files && detail.files.length
+            ? h('div', { style: cardStyle },
+              h('div', { style: { fontWeight: 700, fontSize: 11.5, marginBottom: 4 } }, LN('变更文件', 'Changed files') + ' (' + detail.files.length + ')'),
+              detail.files.map((file) => h('div', { key: file.filename, style: { ...metaStyle, display: 'flex', gap: 6, fontSize: 11, padding: '2px 0' } },
+                span({ style: { wordBreak: 'break-all' } }, file.filename),
+                span({ style: { marginLeft: 'auto', flex: 'none' } }, '+' + file.additions + ' / −' + file.deletions),
+              )),
+            )
+            : null,
+        )
+      }
+
+      if (detail.kind === 'release') {
+        return div(null, header,
+          h('div', { style: cardStyle },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
+              h('strong', null, detail.title || detail.tagName),
+              detail.tagName ? span({ className: 'ghc-label' }, detail.tagName) : null,
+              detail.prerelease ? h('span', { className: 'ghc-label' }, 'pre-release') : null,
+            ),
+            authorLine(detail),
+            detail.body ? h(Markdown, { text: detail.body, onLink: open }) : h('div', { className: 'ghc-muted', style: { fontSize: 11 } }, LN('没有发布说明', 'No release notes')),
+          ),
+          detail.assets && detail.assets.length
+            ? h('div', { style: cardStyle },
+              h('div', { style: { fontWeight: 700, fontSize: 11.5, marginBottom: 4 } }, LN('附件', 'Assets')),
+              detail.assets.map((asset) => h('div', { key: asset.name, style: { ...metaStyle, display: 'flex', gap: 6 } },
+                span(null, asset.name),
+                span({ style: { marginLeft: 'auto' } }, Math.max(1, Math.round((asset.size || 0) / 1024)) + ' KB'),
+              )),
+            )
+            : null,
+        )
+      }
+
+      if (detail.kind === 'actions') {
+        const jobs = detail.jobs || []
+        return div(null, header,
+          h('div', { style: cardStyle },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
+              h('strong', { style: { fontSize: 13 } }, detail.title || detail.workflowName),
+              stateLabel(detail),
+            ),
+            div({ style: { ...metaStyle, margin: '4px 0' } },
+              span(null, detail.workflowName || ''),
+              detail.branch ? span(null, ' · ' + LN('分支 ', 'branch ') + detail.branch) : null,
+              detail.event ? span(null, ' · ' + detail.event) : null,
+              detail.runNumber ? span(null, ' · #' + detail.runNumber) : null,
+            ),
+            div({ style: metaStyle },
+              detail.updatedAt ? span(null, LN('更新于 ', 'updated ') + relTime(detail.updatedAt)) : null,
+              detail.actor ? span(null, ' · @' + detail.actor) : null,
+            ),
+          ),
+          h('div', { className: 'ghc-sec-title', style: { marginTop: 10 } }, h('span', null, LN('任务', 'Jobs') + ' (' + jobs.length + ')')),
+          jobs.length
+            ? jobs.map((job) => h('div', { key: job.id, style: cardStyle },
+                h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
+                  h('strong', { style: { fontSize: 11.5 } }, job.name),
+                  job.conclusion ? stateLabel({ conclusion: job.conclusion }) : job.status ? h('span', { className: 'ghc-label' }, job.status) : null,
+                  job.htmlUrl ? h('button', { className: 'ghc-btn small', style: { marginLeft: 'auto' }, onClick: () => open(job.htmlUrl) }, LN('打开', 'Open')) : null,
+                ),
+                job.startedAt ? h('div', { style: metaStyle }, relTime(job.startedAt)) : null,
+                job.failedSteps && job.failedSteps.length
+                  ? h('div', { style: { ...metaStyle, marginTop: 4, color: 'var(--ghc-red)' } }, h('strong', null, LN('失败步骤：', 'Failed steps: ')), job.failedSteps.join(' · '))
+                  : null,
+              ))
+            : h('div', { className: 'ghc-empty' }, LN('没有任务信息', 'No job information')),
+        )
+      }
+
+      return div(null, header,
+        h('div', { style: cardStyle },
+          h('div', { style: { fontWeight: 700, fontSize: 12, marginBottom: 4 } }, detail.title || item.title),
+          h('div', { style: metaStyle }, detail.hint || LN('这类通知没有可在插件内加载的正文，可点右上角「在 GitHub 打开」查看。', 'This notification has no content we can load in the plugin; use Open on GitHub above.')),
+        ),
+      )
+    }
     function NotificationsView({ data, loading, error, onBack, onOpen, onRead, onReadAll, onRefresh }) {
       const items = (data && data.items) || []
       const unread = (data && data.unreadCount) || 0
@@ -2101,6 +2295,7 @@ window.__ModuleLoader__.load({
       const [showTrans, setShowTrans] = useState(true)
       const [transBusy, setTransBusy] = useState(false)
       const [transError, setTransError] = useState('')
+      const [detailItem, setDetailItem] = useState(null)
       const titleSig = items.map((item) => item.id + ':' + item.title).join('\n')
       const transFresh = !!(trans && trans.lang === LANG && trans.sig === titleSig)
       const transMap = transFresh && showTrans ? trans.map : null
@@ -2128,6 +2323,14 @@ window.__ModuleLoader__.load({
           setTransBusy(false)
         }
       }
+      if (detailItem) {
+        return h(NotificationDetail, {
+          item: detailItem,
+          translatedTitle: transMap && typeof transMap[detailItem.id] === 'string' ? transMap[detailItem.id] : '',
+          onBack: () => setDetailItem(null),
+          onOpen: onOpen,
+        })
+      }
       return div(null,
         h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' 返回仓库列表'),
         h('div', { className: 'ghc-head-row' },
@@ -2153,7 +2356,7 @@ window.__ModuleLoader__.load({
               h('div', { className: 'ghc-notif' + (item.unread ? ' unread' : ''), key: item.id },
                 h('span', { className: 'ghc-notif-dot' + (item.unread ? '' : ' read') }),
                 h('div', { className: 'ghc-notif-main' },
-                  h('div', { className: 'ghc-notif-title', onClick: () => onOpen(item.url), title: transMap ? item.title : undefined },
+                  h('div', { className: 'ghc-notif-title', onClick: () => setDetailItem(item), title: transMap ? item.title : undefined },
                     transMap && typeof transMap[item.id] === 'string' ? transMap[item.id] : item.title),
                   h('div', { className: 'ghc-notif-meta' },
                     span(null, item.repo),

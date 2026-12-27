@@ -16,7 +16,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.35/dsh-gh-console-0.1.35.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.36/dsh-gh-console-0.1.36.tgz
 
 ### Token
 
@@ -63,7 +63,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 
 ## Permissions and security
 
-- All 18 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
+- All 19 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
 - On top of that, the custom `x-ghc-client: 1` header and a same-origin check for POST actions remain as extra layers.
 - The token is read from the DSH credential store (record `dsh-github/token`); the host proxies requests and never exposes it to the browser.
 - Reads repos, issues, PRs, commits, actions runs and notifications within the token's visibility.
@@ -97,6 +97,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - File cache: content-addressed by commit SHA, stored on disk, with a size limit and automatic eviction; configurable in settings
 - Notifications: unread badge on the header bell + a notifications view (unread/recent, mark one/all as read), one shared refresh timer (default 1 hour) for console, capsule and notifications; the floating capsule mirrors the unread count
 - Notification translation: the Translate button in the notifications header batch-translates notification titles into the current UI language with the default model configured in DSH (host ctx.llm); titles already in that language are kept, and the button toggles between original and translation (the original stays in the title tooltip)
+- Notification details: clicking a notification title opens an in-plugin detail view instead of jumping to GitHub — Issues/PRs load the body, state and up to 12 recent comments; commits load the message and changed files; releases load notes and assets; CheckSuite/WorkflowRun notifications match the recent Actions run, its jobs and failed steps; other types show basic info. The detail header still has an Open on GitHub button
 - Auto hot reload: no background polling. The version is checked when the panel opens or the window regains focus; a new version triggers DSH HMR reload + page refresh. Settings has a manual Check for updates button. Zero cost while idle
 - Settings: connection status and token source, replace token, where to get a token, cache controls, language switch (Chinese / English, applied instantly), code preview toggle
 
@@ -123,6 +124,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 | GET | /github-console/api/search?q=&type= | repositories / issues / users / code search |
 | GET | /github-console/api/notifications | unread + recent notifications |
 | POST | /github-console/api/translate-notifications | translate notification titles with the DSH default model (titles only, no token) |
+| GET | /github-console/api/notification-detail?id= | load notification detail (issue/PR body & comments, commit, release, actions) |
 | GET/POST | /github-console/api/cache | disk cache status / limit, toggle, clear |
 | POST | /github-console/api/action | allowlisted write actions |
 | GET | /github-console/api/status | connection status |
