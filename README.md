@@ -16,7 +16,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.38/dsh-gh-console-0.1.38.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.39/dsh-gh-console-0.1.39.tgz
 
 ### 配置 token
 
@@ -95,7 +95,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 - 胶囊可拖动：按住胶囊或卡片标题栏拖动，位置存在 localStorage（ghc.capsule.pos），窗口缩放时自动夹回可视区
 - 缓存：目录/文件按 `repo|commit SHA|path` 内容寻址（同一 commit 永久命中，无过期）；分支列表 5 分钟；概览 45s、仓库详情 20s；文件页分支旁的刷新按钮重新解析分支头 SHA，只有新 commit 的内容才重新下载
 - 通知：顶栏铃铛未读角标 + 通知页（未读/最近记录、标为已读、全部已读），控制台/悬浮窗/通知共用一个刷新计时器（默认 1 小时）；悬浮胶囊同步显示未读数
-- 通知翻译：设置页新增「自动翻译通知」开关（默认关闭），仅对通知列表和通知详情页生效。开启后会自动调用 DeepSeek Harness 中的 AI 接口（当前默认模型）翻译通知标题、详情正文与评论；翻译会消耗对应的模型用量与费用。目标语言跟随 DeepSeek Harness 设置中的语言，不使用插件自己的界面语言
+- 通知翻译：设置页新增「自动翻译通知」开关（默认关闭），仅对通知列表和通知详情页生效。开启后会自动调用 DeepSeek Harness 中的 AI 接口（当前默认模型）翻译通知标题、详情正文与评论；翻译会消耗对应的模型用量与费用。目标语言跟随本插件设置的界面语言（设置 → 显示 → 语言），切换界面语言时翻译目标同步变化
 - 原文/译文切换：通知列表和通知详情页都有「翻译 / 显示原文 / 显示译文」按钮，并共享同一显示状态；未开启自动翻译时点「翻译」才会请求翻译，开启自动翻译后仍可随时切回原文
 - 通知详情：点击通知标题在插件内打开详情页（不直接跳 GitHub）——Issue / PR 加载正文、状态和最近 12 条评论，Commit 加载提交说明与变更文件，Release 加载发布说明与附件，CheckSuite / WorkflowRun 自动匹配最近的 Actions 运行、任务和失败步骤；其他类型显示基本信息。详情正文和评论也可翻译；详情页右上角保留「在 GitHub 打开」按钮
 - 自动热更新：不做后台轮询；面板打开或窗口重新聚焦时检查版本，发现新版本会调用 DSH HMR 重载插件并刷新页面；设置页可手动点「检查更新」。空闲时零开销
@@ -123,7 +123,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 | GET | /github-console/api/branches?repo=owner/name | 分支列表 |
 | GET | /github-console/api/tree?repo=owner/name&ref=&path= | 目录列表 / 文件内容 |
 | GET | /github-console/api/notifications | 未读通知 + 最近记录 |
-| POST | /github-console/api/translate-notifications | 用 DSH AI 接口翻译通知文本（标题、正文、评论；目标语言来自 DSH 语言设置，不涉及 token） |
+| POST | /github-console/api/translate-notifications | 用 DSH AI 接口翻译通知文本（标题、正文、评论；目标语言来自插件界面语言，不涉及 token） |
 | GET | /github-console/api/notification-detail?id= | 加载通知详情（Issue / PR 正文和评论、Commit、Release、Actions） |
 | GET/POST | /github-console/api/cache | 磁盘缓存状态 / 修改上限、开关、清理 |
 | POST | /github-console/api/action | 白名单写操作 |
