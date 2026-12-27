@@ -87,6 +87,12 @@ window.__ModuleLoader__.load({
       '全部已读': 'Mark all read',
       '已读': 'Read',
       '没有通知': 'No notifications',
+      '翻译': 'Translate',
+      '翻译中…': 'Translating…',
+      '显示译文': 'Show translation',
+      '显示原文': 'Show original',
+      '使用 DSH 当前配置的 AI 模型翻译通知标题': 'Translate notification titles with the AI model configured in DSH',
+      '标题由 DSH 的 AI 模型翻译。': 'Titles translated by the DSH AI model.',
       '检查间隔': 'Check interval',
       '刷新': 'Refresh',
       '间隔': 'Interval',
@@ -2091,24 +2097,64 @@ window.__ModuleLoader__.load({
     function NotificationsView({ data, loading, error, onBack, onOpen, onRead, onReadAll, onRefresh }) {
       const items = (data && data.items) || []
       const unread = (data && data.unreadCount) || 0
+      const [trans, setTrans] = useState(null)
+      const [showTrans, setShowTrans] = useState(true)
+      const [transBusy, setTransBusy] = useState(false)
+      const [transError, setTransError] = useState('')
+      const titleSig = items.map((item) => item.id + ':' + item.title).join('\n')
+      const transFresh = !!(trans && trans.lang === LANG && trans.sig === titleSig)
+      const transMap = transFresh && showTrans ? trans.map : null
+      const translateNotifications = async () => {
+        if (transBusy) return
+        if (transFresh) {
+          setShowTrans(!showTrans)
+          return
+        }
+        setTransError('')
+        setTransBusy(true)
+        try {
+          const payload = await request('/translate-notifications', {
+            method: 'POST',
+            body: JSON.stringify({
+              lang: LANG,
+              items: items.map((item) => ({ id: String(item.id), title: String(item.title || '') })),
+            }),
+          })
+          setTrans({ lang: LANG, sig: titleSig, map: (payload && payload.translations) || {} })
+          setShowTrans(true)
+        } catch (issue) {
+          setTransError((LANG === 'en' ? 'Translation failed: ' : '翻译失败：') + (issue && issue.message ? issue.message : String(issue)))
+        } finally {
+          setTransBusy(false)
+        }
+      }
       return div(null,
         h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' 返回仓库列表'),
         h('div', { className: 'ghc-head-row' },
           h('div', { className: 'ghc-h2' }, '通知'),
           span({ className: 'ghc-muted', style: { fontSize: 11 } }, unread ? unread + ' 条未读' : '没有未读'),
           h('div', { className: 'ghc-head-actions' },
+            h('button', {
+              className: 'ghc-btn small' + (transMap ? ' blue' : ''),
+              onClick: translateNotifications,
+              disabled: transBusy || !items.length,
+              title: '使用 DSH 当前配置的 AI 模型翻译通知标题',
+            }, transBusy ? '翻译中…' : transFresh ? (showTrans ? '显示原文' : '显示译文') : '翻译'),
             h('button', { className: 'ghc-btn blue small', onClick: onRefresh, disabled: loading }, loading ? '刷新中…' : '刷新'),
             h('button', { className: 'ghc-btn small', onClick: onReadAll, disabled: !unread }, '全部已读'),
           ),
         ),
         error ? div({ className: 'ghc-error' }, error) : null,
+        transError ? div({ className: 'ghc-error' }, transError) : null,
+        transMap ? h('div', { className: 'ghc-muted', style: { fontSize: 11, marginBottom: 6 } }, '标题由 DSH 的 AI 模型翻译。') : null,
         loading && !data ? h('div', { className: 'ghc-loading' }, '加载中…') : null,
         items.length
           ? items.map((item) =>
               h('div', { className: 'ghc-notif' + (item.unread ? ' unread' : ''), key: item.id },
                 h('span', { className: 'ghc-notif-dot' + (item.unread ? '' : ' read') }),
                 h('div', { className: 'ghc-notif-main' },
-                  h('div', { className: 'ghc-notif-title', onClick: () => onOpen(item.url) }, item.title),
+                  h('div', { className: 'ghc-notif-title', onClick: () => onOpen(item.url), title: transMap ? item.title : undefined },
+                    transMap && typeof transMap[item.id] === 'string' ? transMap[item.id] : item.title),
                   h('div', { className: 'ghc-notif-meta' },
                     span(null, item.repo),
                     item.type ? span(null, ' · ' + item.type) : null,

@@ -16,7 +16,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.33/dsh-gh-console-0.1.33.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.35/dsh-gh-console-0.1.35.tgz
 
 ### 配置 token
 
@@ -61,7 +61,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 ## 权限与安全
 
-- 全部 17 个 `/github-console/api/*` 路由都显式声明 `auth: 'required'`：DSH 0.3 的 WebServer 在进入 handler 前通过 `connection` 的 `webserver/authorize` 校验请求来源（Host / Origin / sec-fetch-site）和浏览器凭据，未通过直接返回 401/403，handler 不会执行（无 cookie 的 curl 实测 401）。
+- 全部 18 个 `/github-console/api/*` 路由都显式声明 `auth: 'required'`：DSH 0.3 的 WebServer 在进入 handler 前通过 `connection` 的 `webserver/authorize` 校验请求来源（Host / Origin / sec-fetch-site）和浏览器凭据，未通过直接返回 401/403，handler 不会执行（无 cookie 的 curl 实测 401）。
 - 在此之外仍保留自定义请求头 `x-ghc-client: 1` 与写操作的 same-origin 校验，作为额外一层。
 - token 只从 DSH credential store 读取（记录 `dsh-github/token`），host 代为请求，不交给浏览器
 - 读取范围以 token 可见范围为准：仓库、Issue、PR、提交、Actions、通知
@@ -95,6 +95,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 - 胶囊可拖动：按住胶囊或卡片标题栏拖动，位置存在 localStorage（ghc.capsule.pos），窗口缩放时自动夹回可视区
 - 缓存：目录/文件按 `repo|commit SHA|path` 内容寻址（同一 commit 永久命中，无过期）；分支列表 5 分钟；概览 45s、仓库详情 20s；文件页分支旁的刷新按钮重新解析分支头 SHA，只有新 commit 的内容才重新下载
 - 通知：顶栏铃铛未读角标 + 通知页（未读/最近记录、标为已读、全部已读），控制台/悬浮窗/通知共用一个刷新计时器（默认 1 小时）；悬浮胶囊同步显示未读数
+- 通知翻译：通知页右上「翻译」按钮把通知标题批量交给 DSH 当前默认模型（宿主 ctx.llm，模型由 DSH 设置决定）翻译为界面当前语言，只翻译非当前语言的标题；可在「显示原文 / 显示译文」间切换，原文保留在标题悬浮提示里
 - 自动热更新：不做后台轮询；面板打开或窗口重新聚焦时检查版本，发现新版本会调用 DSH HMR 重载插件并刷新页面；设置页可手动点「检查更新」。空闲时零开销
 - 设置：文件缓存开关 / 上限 MB / 已用量 / 一键清理（磁盘缓存落盘在 ~/.dsh/github-console/cache，按 commit SHA 存，超上限自动淘汰最久未访问的）
 - 设置：查看连接状态与 token 来源，粘贴替换 token；内置「在哪里获取 token」分步说明与 GitHub 令牌页直达按钮；代码预览开关（关闭后文件页只显示列表）；中文/英文热切换（无需重启）
@@ -120,6 +121,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 | GET | /github-console/api/branches?repo=owner/name | 分支列表 |
 | GET | /github-console/api/tree?repo=owner/name&ref=&path= | 目录列表 / 文件内容 |
 | GET | /github-console/api/notifications | 未读通知 + 最近记录 |
+| POST | /github-console/api/translate-notifications | 用 DSH 当前默认模型翻译通知标题（只发标题，不涉及 token） |
 | GET/POST | /github-console/api/cache | 磁盘缓存状态 / 修改上限、开关、清理 |
 | POST | /github-console/api/action | 白名单写操作 |
 | GET | /github-console/api/status | 连接状态 |
