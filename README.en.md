@@ -16,7 +16,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.42/dsh-gh-console-0.1.42.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.43/dsh-gh-console-0.1.43.tgz
 
 ### Token
 
@@ -63,7 +63,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 
 ## Permissions and security
 
-- All 20 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 / 0.4 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
+- All 21 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 / 0.4 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
 - On top of that, the custom `x-ghc-client: 1` header and a same-origin check for POST actions remain as extra layers.
 - The token is read from the DSH credential store (record `dsh-github/token`); the host proxies requests and never exposes it to the browser.
 - Reads repos, issues, PRs, commits, actions runs and notifications within the token's visibility.
@@ -101,7 +101,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Notification details: clicking a notification title opens an in-plugin detail view instead of jumping to GitHub — Issues/PRs load the body, state and up to 12 recent comments; commits load the message and changed files; releases load notes and assets; CheckSuite/WorkflowRun notifications match the recent Actions run, its jobs and failed steps; other types show basic info. Detail bodies and comments can also be translated; the detail header still has an Open on GitHub button
 - README translation: the README view has a Translate / Show original / Show translation button; translations use the same DSH AI API/settings as notification translation and follow the plugin UI language. With Settings → Auto translate → Repository README enabled, it translates automatically when a README loads. Long READMEs are chunked by paragraph; up to the first 30,000 characters are translated per run, with a notice. Translation consumes model usage
 - README image placeholders: while an image is loading the README shows a loading placeholder (with alt); if loading fails it shows a failure marker (with alt). Applies to both direct external images and images loaded through the plugin proxy
-- Auto hot reload: no background polling. The version is checked when the panel opens or the window regains focus; a new version triggers DSH HMR reload + page refresh. Settings has a manual Check for updates button. Zero cost while idle
+- Updates: Settings → About has a Check for updates button and an Auto update toggle. Check for updates queries the plugin's latest GitHub Release; with Auto update on it checks once a day and downloads + reloads the plugin when a newer version exists. Opening the panel or refocusing the window still checks the local version and hot-reloads. If the plugin directory is a Git worktree with uncommitted changes, auto update skips to avoid overwriting local edits
 - Settings: connection status and token source, replace token, where to get a token, cache controls, language switch (all 8 DSH languages: Chinese, English, Japanese, Spanish, French, German, Russian, Portuguese; applied instantly), code preview toggle
 
 ## Data and security
@@ -128,6 +128,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 | GET | /github-console/api/notifications | unread + recent notifications |
 | POST | /github-console/api/translate-notifications | translate notification texts (titles, bodies, comments) with the DSH AI API; target language comes from the plugin UI language, no token involved |
 | POST | /github-console/api/translate-text | translate README / Markdown text with the DSH AI API (plain-text response; target language from the plugin UI language) |
+| POST | /github-console/api/update | check GitHub Releases for a newer plugin version and apply it (host reloads the plugin) |
 | GET | /github-console/api/notification-detail?id= | load notification detail (issue/PR body & comments, commit, release, actions) |
 | GET/POST | /github-console/api/cache | disk cache status / limit, toggle, clear |
 | POST | /github-console/api/action | allowlisted write actions |
