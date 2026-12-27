@@ -87,6 +87,8 @@ window.__ModuleLoader__.load({
       '全部已读': 'Mark all read',
       '已读': 'Read',
       '没有通知': 'No notifications',
+      '使用 DeepSeek Harness 的 AI 接口翻译通知标题（会消耗模型用量）': 'Translate notification titles with the DeepSeek Harness AI API (consumes model usage)',
+      '标题由 DSH 的 AI 接口翻译；翻译会消耗模型用量。': 'Titles translated by the DSH AI API; translation consumes model usage.',
       '翻译': 'Translate',
       '翻译中…': 'Translating…',
       '显示译文': 'Show translation',
@@ -1001,6 +1003,46 @@ window.__ModuleLoader__.load({
         localStorage.setItem(CAPSULE_KEY, on ? '1' : '0')
       } catch (error) {}
       window.dispatchEvent(new Event('ghc-capsule-change'))
+    }
+
+    const AUTO_TRANSLATE_NOTIF_KEY = 'ghc.notify.autoTranslate'
+    const autoTranslateNotifications = () => {
+      try { return localStorage.getItem(AUTO_TRANSLATE_NOTIF_KEY) === '1' } catch (error) { return false }
+    }
+    const setAutoTranslateNotifications = (on) => {
+      try { localStorage.setItem(AUTO_TRANSLATE_NOTIF_KEY, on ? '1' : '0') } catch (error) {}
+      window.dispatchEvent(new Event('ghc-notify-autotranslate-change'))
+    }
+
+    const DSH_LANGUAGE_LABELS = { zh: '中文', en: 'English', ja: '日本語', es: 'Español', fr: 'Français', de: 'Deutsch', ru: 'Русский', pt: 'Português' }
+    const dshLanguage = () => {
+      let raw = ''
+      try { raw = String(document.documentElement.lang || '') } catch (error) {}
+      if (!raw) { try { raw = String(navigator.language || 'en') } catch (error) { raw = 'en' } }
+      const lower = String(raw || 'en').toLowerCase()
+      if (lower.startsWith('zh')) return 'zh'
+      return lower.split('-')[0] || 'en'
+    }
+    const useDshLanguage = () => {
+      const [current, setCurrent] = useState(dshLanguage())
+      useEffect(() => {
+        const sync = () => {
+          const next = dshLanguage()
+          setCurrent((prev) => (prev === next ? prev : next))
+        }
+        sync()
+        let observer = null
+        if (typeof MutationObserver === 'function') {
+          observer = new MutationObserver(sync)
+          observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+        }
+        window.addEventListener('focus', sync)
+        return () => {
+          if (observer) observer.disconnect()
+          window.removeEventListener('focus', sync)
+        }
+      }, [])
+      return current
     }
 
     function Capsule() {
@@ -2094,12 +2136,16 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function NotificationDetail({ item, translatedTitle, onBack, onOpen }) {
+    function NotificationDetail({ item, translatedTitle, onBack, onOpen, targetLang, autoTrans, showTrans, setShowTrans }) {
       const LN = (zh, en) => (LANG === 'en' ? en : zh)
       const [payload, setPayload] = useState(null)
       const [loading, setLoading] = useState(true)
       const [error, setError] = useState('')
       const [tick, setTick] = useState(0)
+      const [dTrans, setDTrans] = useState(null)
+      const [dTransBusy, setDTransBusy] = useState(false)
+      const [dTransError, setDTransError] = useState('')
+      const autoTriedDetail = useRef('')
 
       useEffect(() => {
         let alive = true
@@ -2114,6 +2160,78 @@ window.__ModuleLoader__.load({
 
       const detail = payload && payload.detail
       const open = (url) => { if (url) onOpen(url) }
+      const detailSegmentInfo = (() => {
+        if (!detail) return { segments: [], truncated: false }
+        const out = []
+        let budget = 16000
+        let truncated = false
+        const add = (id, text) => {
+          if (typeof text !== 'string' || !text.trim() || budget <= 0) return
+          let value = text
+          if (value.length > 6000) { value = value.slice(0, 6000); truncated = true }
+          if (value.length > budget) { value = value.slice(0, budget); truncated = true }
+          budget -= value.length
+          out.push({ id, text: value })
+        }
+        add('title', detail.title || item.title || '')
+        if (detail.kind === 'issue' || detail.kind === 'pull') {
+          add('body', detail.body || '')
+          for (const comment of (detail.comments || [])) add('comment-' + comment.id, comment.body || '')
+        } else if (detail.kind === 'commit' || detail.kind === 'release') {
+          add('body', detail.body || '')
+        }
+        return { segments: out, truncated }
+      })()
+      const detailSegments = detailSegmentInfo.segments
+      const detailTruncated = detailSegmentInfo.truncated
+      const detailSegSig = detailSegments.map((seg) => seg.id + ':' + seg.text).join('\u0001')
+      const dTransFresh = !!(dTrans && dTrans.lang === targetLang && dTrans.sig === detailSegSig)
+      const dMap = dTransFresh ? dTrans.map : null
+      const shownText = (key, original) => (showTrans && dMap && typeof dMap[key] === 'string' ? dMap[key] : original)
+      const headingTitle = showTrans
+        ? (dMap && dMap.title ? dMap.title : (translatedTitle || (detail && detail.title) || item.title))
+        : ((detail && detail.title) || item.title)
+
+      const fetchDetailTranslation = async () => {
+        if (dTransBusy || dTransFresh || !detailSegments.length) return dTransFresh
+        setDTransError('')
+        setDTransBusy(true)
+        try {
+          const data = await request('/translate-notifications', {
+            method: 'POST',
+            body: JSON.stringify({ lang: targetLang, items: detailSegments }),
+          })
+          setDTrans({ lang: targetLang, sig: detailSegSig, map: (data && data.translations) || {} })
+          return true
+        } catch (issue) {
+          setDTransError((LANG === 'en' ? 'Translation failed: ' : '翻译失败：') + (issue && issue.message ? issue.message : String(issue)))
+          return false
+        } finally {
+          setDTransBusy(false)
+        }
+      }
+
+      const toggleDetailTranslation = async () => {
+        if (dTransBusy) return
+        if (dTransFresh) {
+          setShowTrans(!showTrans)
+          return
+        }
+        const ok = await fetchDetailTranslation()
+        if (ok) setShowTrans(true)
+      }
+
+      useEffect(() => {
+        if (!autoTrans) {
+          autoTriedDetail.current = ''
+          return
+        }
+        if (!detail || !detailSegments.length || dTransFresh || dTransBusy) return
+        const attempt = targetLang + '|' + detailSegSig
+        if (autoTriedDetail.current === attempt) return
+        autoTriedDetail.current = attempt
+        fetchDetailTranslation()
+      }, [autoTrans, targetLang, detailSegSig, dTransFresh, dTransBusy, detail])
       const cardStyle = { border: '1px solid rgba(127,127,127,.18)', borderRadius: 12, padding: '10px 12px', background: 'var(--dsw-alias-bg-layer-1, #fff)', marginBottom: 8 }
       const metaStyle = { fontSize: 11, color: 'var(--dsw-alias-label-secondary, #5B6270)', lineHeight: 1.7 }
       const avatar = (src, login, size) => src
@@ -2147,8 +2265,14 @@ window.__ModuleLoader__.load({
       const header = div(null,
         h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' ' + LN('返回通知', 'Back to notifications')),
         h('div', { className: 'ghc-head-row' },
-          h('div', { className: 'ghc-h2' }, translatedTitle || item.title),
+          h('div', { className: 'ghc-h2' }, headingTitle),
           h('div', { className: 'ghc-head-actions' },
+            h('button', {
+              className: 'ghc-btn small' + (showTrans && dMap ? ' blue' : ''),
+              onClick: toggleDetailTranslation,
+              disabled: dTransBusy || !detailSegments.length,
+              title: LN('使用 DSH 的 AI 接口翻译（会消耗模型用量）', 'Translate with the DSH AI API (consumes model usage)'),
+            }, dTransBusy ? LN('翻译中…', 'Translating…') : dTransFresh ? (showTrans ? LN('显示原文', 'Show original') : LN('显示译文', 'Show translation')) : LN('翻译', 'Translate')),
             h('button', { className: 'ghc-btn small', onClick: () => setTick((n) => n + 1), disabled: loading }, loading ? LN('刷新中…', 'Refreshing…') : LN('刷新', 'Refresh')),
             h('button', { className: 'ghc-btn blue small', onClick: () => open((detail && detail.htmlUrl) || item.url) }, LN('在 GitHub 打开', 'Open on GitHub')),
           ),
@@ -2160,6 +2284,9 @@ window.__ModuleLoader__.load({
           item.updatedAt ? span(null, ' · ' + relTime(item.updatedAt)) : null,
         ),
         error ? div({ className: 'ghc-error' }, error) : null,
+        dTransError ? div({ className: 'ghc-error' }, dTransError) : null,
+        showTrans && dMap ? div({ className: 'ghc-muted', style: { fontSize: 11, marginBottom: 6 } }, LN('译文由 DSH 的 AI 接口生成；翻译会消耗模型用量。', 'Translated by the DSH AI API; translation consumes model usage.')) : null,
+        showTrans && dMap && detailTruncated ? div({ className: 'ghc-muted', style: { fontSize: 11, marginBottom: 6 } }, LN('内容较长，只翻译了前面的部分。', 'Long content: only the beginning was translated.')) : null,
       )
       if (loading && !detail) return div(null, header, h('div', { className: 'ghc-loading' }, LN('加载通知内容…', 'Loading notification…')))
       if (!detail) return div(null, header, h('div', { className: 'ghc-empty' }, LN('没有内容', 'No content')))
@@ -2171,14 +2298,14 @@ window.__ModuleLoader__.load({
           h('div', { style: cardStyle },
             h('div', { style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 } },
               span({ className: 'ghc-num' }, '#' + detail.number),
-              h('strong', { style: { fontSize: 13 } }, detail.title || item.title),
+              h('strong', { style: { fontSize: 13 } }, shownText('title', detail.title || item.title)),
               detail.draft ? h('span', { className: 'ghc-label' }, 'draft') : null,
               stateLabel(detail),
               ...labels.map((label) => h('span', { key: label, className: 'ghc-label' }, label)),
             ),
             authorLine(detail),
             detail.body
-              ? h(Markdown, { text: detail.body, onLink: open })
+              ? h(Markdown, { text: shownText('body', detail.body), onLink: open })
               : h('div', { className: 'ghc-muted', style: { fontSize: 11 } }, LN('没有描述', 'No description')),
             detail.kind === 'pull' && detail.head
               ? div({ style: { ...metaStyle, marginTop: 6 } }, span(null, detail.head + ' → ' + detail.base), span(null, ' · +' + detail.additions + ' / −' + detail.deletions + ' · ' + detail.changedFiles + ' ' + LN('个文件变更', 'files changed')))
@@ -2194,7 +2321,7 @@ window.__ModuleLoader__.load({
                   span({ style: metaStyle }, relTime(comment.createdAt)),
                   h('button', { className: 'ghc-btn small', style: { marginLeft: 'auto' }, onClick: () => open(comment.htmlUrl) }, LN('打开', 'Open')),
                 ),
-                h(Markdown, { text: comment.body || '', onLink: open }),
+                h(Markdown, { text: shownText('comment-' + comment.id, comment.body || ''), onLink: open }),
               ))
             : h('div', { className: 'ghc-empty' }, LN('还没有评论', 'No comments yet')),
         )
@@ -2208,7 +2335,7 @@ window.__ModuleLoader__.load({
               detail.stats ? span({ style: metaStyle }, '+' + detail.stats.additions + ' / −' + detail.stats.deletions + ' · ' + detail.stats.total + ' ' + LN('变更', 'changes')) : null,
             ),
             authorLine(detail),
-            h(Markdown, { text: detail.body || detail.title || '', onLink: open }),
+            h(Markdown, { text: detail.body ? shownText('body', detail.body) : shownText('title', detail.title || ''), onLink: open }),
           ),
           detail.files && detail.files.length
             ? h('div', { style: cardStyle },
@@ -2226,12 +2353,12 @@ window.__ModuleLoader__.load({
         return div(null, header,
           h('div', { style: cardStyle },
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
-              h('strong', null, detail.title || detail.tagName),
+              h('strong', null, shownText('title', detail.title || detail.tagName)),
               detail.tagName ? span({ className: 'ghc-label' }, detail.tagName) : null,
               detail.prerelease ? h('span', { className: 'ghc-label' }, 'pre-release') : null,
             ),
             authorLine(detail),
-            detail.body ? h(Markdown, { text: detail.body, onLink: open }) : h('div', { className: 'ghc-muted', style: { fontSize: 11 } }, LN('没有发布说明', 'No release notes')),
+            detail.body ? h(Markdown, { text: shownText('body', detail.body), onLink: open }) : h('div', { className: 'ghc-muted', style: { fontSize: 11 } }, LN('没有发布说明', 'No release notes')),
           ),
           detail.assets && detail.assets.length
             ? h('div', { style: cardStyle },
@@ -2250,7 +2377,7 @@ window.__ModuleLoader__.load({
         return div(null, header,
           h('div', { style: cardStyle },
             h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
-              h('strong', { style: { fontSize: 13 } }, detail.title || detail.workflowName),
+              h('strong', { style: { fontSize: 13 } }, shownText('title', detail.title || detail.workflowName)),
               stateLabel(detail),
             ),
             div({ style: { ...metaStyle, margin: '4px 0' } },
@@ -2283,7 +2410,7 @@ window.__ModuleLoader__.load({
 
       return div(null, header,
         h('div', { style: cardStyle },
-          h('div', { style: { fontWeight: 700, fontSize: 12, marginBottom: 4 } }, detail.title || item.title),
+          h('div', { style: { fontWeight: 700, fontSize: 12, marginBottom: 4 } }, shownText('title', detail.title || item.title)),
           h('div', { style: metaStyle }, detail.hint || LN('这类通知没有可在插件内加载的正文，可点右上角「在 GitHub 打开」查看。', 'This notification has no content we can load in the plugin; use Open on GitHub above.')),
         ),
       )
@@ -2291,46 +2418,87 @@ window.__ModuleLoader__.load({
     function NotificationsView({ data, loading, error, onBack, onOpen, onRead, onReadAll, onRefresh }) {
       const items = (data && data.items) || []
       const unread = (data && data.unreadCount) || 0
+      const targetLang = useDshLanguage()
+      const [autoTrans, setAutoTrans] = useState(autoTranslateNotifications())
       const [trans, setTrans] = useState(null)
       const [showTrans, setShowTrans] = useState(true)
       const [transBusy, setTransBusy] = useState(false)
       const [transError, setTransError] = useState('')
       const [detailItem, setDetailItem] = useState(null)
+      const autoTried = useRef('')
       const titleSig = items.map((item) => item.id + ':' + item.title).join('\n')
-      const transFresh = !!(trans && trans.lang === LANG && trans.sig === titleSig)
-      const transMap = transFresh && showTrans ? trans.map : null
-      const translateNotifications = async () => {
-        if (transBusy) return
-        if (transFresh) {
-          setShowTrans(!showTrans)
-          return
+      const transFresh = !!(trans && trans.lang === targetLang && trans.sig === titleSig)
+      const transMap = transFresh ? trans.map : null
+      const visibleTransMap = transFresh && showTrans ? trans.map : null
+
+      useEffect(() => {
+        const sync = () => setAutoTrans(autoTranslateNotifications())
+        window.addEventListener('ghc-notify-autotranslate-change', sync)
+        window.addEventListener('storage', sync)
+        return () => {
+          window.removeEventListener('ghc-notify-autotranslate-change', sync)
+          window.removeEventListener('storage', sync)
         }
+      }, [])
+
+      const fetchNotificationsTranslation = async () => {
+        if (transBusy || transFresh) return transFresh
+        if (!items.length) return false
         setTransError('')
         setTransBusy(true)
         try {
           const payload = await request('/translate-notifications', {
             method: 'POST',
             body: JSON.stringify({
-              lang: LANG,
-              items: items.map((item) => ({ id: String(item.id), title: String(item.title || '') })),
+              lang: targetLang,
+              items: items.map((item) => ({ id: String(item.id), text: String(item.title || '') })),
             }),
           })
-          setTrans({ lang: LANG, sig: titleSig, map: (payload && payload.translations) || {} })
-          setShowTrans(true)
+          setTrans({ lang: targetLang, sig: titleSig, map: (payload && payload.translations) || {} })
+          return true
         } catch (issue) {
           setTransError((LANG === 'en' ? 'Translation failed: ' : '翻译失败：') + (issue && issue.message ? issue.message : String(issue)))
+          return false
         } finally {
           setTransBusy(false)
         }
       }
+
+      const toggleNotificationsTranslation = async () => {
+        if (transBusy) return
+        if (transFresh) {
+          setShowTrans(!showTrans)
+          return
+        }
+        const ok = await fetchNotificationsTranslation()
+        if (ok) setShowTrans(true)
+      }
+
+      useEffect(() => {
+        if (!autoTrans) {
+          autoTried.current = ''
+          return
+        }
+        if (detailItem || !items.length || transFresh || transBusy) return
+        const attempt = targetLang + '|' + titleSig
+        if (autoTried.current === attempt) return
+        autoTried.current = attempt
+        fetchNotificationsTranslation()
+      }, [autoTrans, targetLang, titleSig, transFresh, transBusy, detailItem, items.length])
+
       if (detailItem) {
         return h(NotificationDetail, {
           item: detailItem,
           translatedTitle: transMap && typeof transMap[detailItem.id] === 'string' ? transMap[detailItem.id] : '',
           onBack: () => setDetailItem(null),
           onOpen: onOpen,
+          targetLang: targetLang,
+          autoTrans: autoTrans,
+          showTrans: showTrans,
+          setShowTrans: setShowTrans,
         })
       }
+
       return div(null,
         h('button', { className: 'ghc-back', onClick: onBack }, h(Icon, { name: 'back' }), ' 返回仓库列表'),
         h('div', { className: 'ghc-head-row' },
@@ -2338,10 +2506,10 @@ window.__ModuleLoader__.load({
           span({ className: 'ghc-muted', style: { fontSize: 11 } }, unread ? unread + ' 条未读' : '没有未读'),
           h('div', { className: 'ghc-head-actions' },
             h('button', {
-              className: 'ghc-btn small' + (transMap ? ' blue' : ''),
-              onClick: translateNotifications,
+              className: 'ghc-btn small' + (visibleTransMap ? ' blue' : ''),
+              onClick: toggleNotificationsTranslation,
               disabled: transBusy || !items.length,
-              title: '使用 DSH 当前配置的 AI 模型翻译通知标题',
+              title: '使用 DeepSeek Harness 的 AI 接口翻译通知标题（会消耗模型用量）',
             }, transBusy ? '翻译中…' : transFresh ? (showTrans ? '显示原文' : '显示译文') : '翻译'),
             h('button', { className: 'ghc-btn blue small', onClick: onRefresh, disabled: loading }, loading ? '刷新中…' : '刷新'),
             h('button', { className: 'ghc-btn small', onClick: onReadAll, disabled: !unread }, '全部已读'),
@@ -2349,15 +2517,15 @@ window.__ModuleLoader__.load({
         ),
         error ? div({ className: 'ghc-error' }, error) : null,
         transError ? div({ className: 'ghc-error' }, transError) : null,
-        transMap ? h('div', { className: 'ghc-muted', style: { fontSize: 11, marginBottom: 6 } }, '标题由 DSH 的 AI 模型翻译。') : null,
+        visibleTransMap ? h('div', { className: 'ghc-muted', style: { fontSize: 11, marginBottom: 6 } }, '标题由 DSH 的 AI 接口翻译；翻译会消耗模型用量。') : null,
         loading && !data ? h('div', { className: 'ghc-loading' }, '加载中…') : null,
         items.length
           ? items.map((item) =>
               h('div', { className: 'ghc-notif' + (item.unread ? ' unread' : ''), key: item.id },
                 h('span', { className: 'ghc-notif-dot' + (item.unread ? '' : ' read') }),
                 h('div', { className: 'ghc-notif-main' },
-                  h('div', { className: 'ghc-notif-title', onClick: () => setDetailItem(item), title: transMap ? item.title : undefined },
-                    transMap && typeof transMap[item.id] === 'string' ? transMap[item.id] : item.title),
+                  h('div', { className: 'ghc-notif-title', onClick: () => setDetailItem(item), title: visibleTransMap ? item.title : undefined },
+                    visibleTransMap && typeof visibleTransMap[item.id] === 'string' ? visibleTransMap[item.id] : item.title),
                   h('div', { className: 'ghc-notif-meta' },
                     span(null, item.repo),
                     item.type ? span(null, ' · ' + item.type) : null,
@@ -2400,6 +2568,8 @@ window.__ModuleLoader__.load({
       const [removeBusy, setRemoveBusy] = useState(false)
       const [showCodeOption, setShowCodeOption] = useState(codeEnabled())
       const [refreshMins, setRefreshMins] = useState(refreshMinutes())
+      const [autoTranslate, setAutoTranslate] = useState(autoTranslateNotifications())
+      const dshLang = useDshLanguage()
       const [versionInfo, setVersionInfo] = useState(null)
       const [versionMsg, setVersionMsg] = useState('')
 
@@ -2628,6 +2798,35 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('div', { className: 'ghc-hint' }, '关闭后文件页只显示列表，点文件直接在浏览器打开。'),
+        ),
+
+        h('div', { className: 'ghc-card' },
+          h('div', { className: 'ghc-card-title' }, LANG === 'en' ? 'Notification translation' : '通知翻译'),
+          h('div', { className: 'ghc-field' },
+            span({ className: 'ghc-field-label' }, LANG === 'en' ? 'Auto translate' : '自动翻译通知'),
+            div({ className: 'ghc-field-body' },
+              h('label', { className: 'ghc-check' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: autoTranslate,
+                  onChange: (e) => {
+                    const on = e.target.checked
+                    setAutoTranslate(on)
+                    setAutoTranslateNotifications(on)
+                  },
+                }),
+                span(null, autoTranslate
+                  ? (LANG === 'en' ? 'On' : '已开启')
+                  : (LANG === 'en' ? 'Off' : '已关闭')),
+              ),
+            ),
+          ),
+          h('div', { className: 'ghc-hint' }, LANG === 'en'
+            ? 'Only applies to the notification list and notification detail page. When on, notification titles and detail content (bodies and comments) are translated automatically with the AI API in DeepSeek Harness (the current default model). Each translation consumes model usage and may incur corresponding fees.'
+            : '仅对通知列表和通知详情页生效。开启后，会自动使用 DeepSeek Harness 中的 AI 接口（当前默认模型）翻译通知标题与详情内容（正文、评论）；翻译会消耗对应的模型用量与费用。'),
+          h('div', { className: 'ghc-hint' }, LANG === 'en'
+            ? 'Target language follows your DeepSeek Harness language setting (currently ' + (DSH_LANGUAGE_LABELS[dshLang] || dshLang) + ').'
+            : '目标语言跟随 DeepSeek Harness 设置中的语言（当前：' + (DSH_LANGUAGE_LABELS[dshLang] || dshLang) + '）。'),
         ),
 
         h('div', { className: 'ghc-card' },

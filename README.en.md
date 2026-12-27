@@ -16,7 +16,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.36/dsh-gh-console-0.1.36.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.37/dsh-gh-console-0.1.37.tgz
 
 ### Token
 
@@ -96,8 +96,9 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Floating capsule (optional): a draggable pill showing repo/star/issue counts; expandable card with recent repos, minimize, hide
 - File cache: content-addressed by commit SHA, stored on disk, with a size limit and automatic eviction; configurable in settings
 - Notifications: unread badge on the header bell + a notifications view (unread/recent, mark one/all as read), one shared refresh timer (default 1 hour) for console, capsule and notifications; the floating capsule mirrors the unread count
-- Notification translation: the Translate button in the notifications header batch-translates notification titles into the current UI language with the default model configured in DSH (host ctx.llm); titles already in that language are kept, and the button toggles between original and translation (the original stays in the title tooltip)
-- Notification details: clicking a notification title opens an in-plugin detail view instead of jumping to GitHub — Issues/PRs load the body, state and up to 12 recent comments; commits load the message and changed files; releases load notes and assets; CheckSuite/WorkflowRun notifications match the recent Actions run, its jobs and failed steps; other types show basic info. The detail header still has an Open on GitHub button
+- Notification translation: Settings has an Auto translate notifications toggle (off by default) that applies only to the notification list and notification detail page. When on, notification titles, detail bodies and comments are translated automatically with the AI API in DeepSeek Harness (the current default model); translation consumes model usage and may incur corresponding fees. The target language follows the DeepSeek Harness language setting, not the plugin UI language
+- Original / translation switch: both the notification list and the notification detail page have a Translate / Show original / Show translation button and share one display state; with auto-translate off the button sends the request only when clicked, and with it on you can still switch back to the original at any time
+- Notification details: clicking a notification title opens an in-plugin detail view instead of jumping to GitHub — Issues/PRs load the body, state and up to 12 recent comments; commits load the message and changed files; releases load notes and assets; CheckSuite/WorkflowRun notifications match the recent Actions run, its jobs and failed steps; other types show basic info. Detail bodies and comments can also be translated; the detail header still has an Open on GitHub button
 - Auto hot reload: no background polling. The version is checked when the panel opens or the window regains focus; a new version triggers DSH HMR reload + page refresh. Settings has a manual Check for updates button. Zero cost while idle
 - Settings: connection status and token source, replace token, where to get a token, cache controls, language switch (Chinese / English, applied instantly), code preview toggle
 
@@ -123,7 +124,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 | GET | /github-console/api/tree?repo=owner/name&ref=&path= | directory listing / file content |
 | GET | /github-console/api/search?q=&type= | repositories / issues / users / code search |
 | GET | /github-console/api/notifications | unread + recent notifications |
-| POST | /github-console/api/translate-notifications | translate notification titles with the DSH default model (titles only, no token) |
+| POST | /github-console/api/translate-notifications | translate notification texts (titles, bodies, comments) with the DSH AI API; target language comes from the DSH language setting, no token involved |
 | GET | /github-console/api/notification-detail?id= | load notification detail (issue/PR body & comments, commit, release, actions) |
 | GET/POST | /github-console/api/cache | disk cache status / limit, toggle, clear |
 | POST | /github-console/api/action | allowlisted write actions |
