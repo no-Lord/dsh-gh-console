@@ -1,19 +1,13 @@
-<p align="center">
-  <img src="docs/console-banner.png" alt="GitHub Console" width="100%">
-</p>
+![GitHub Console](docs/console-banner.png)
 
-<h1 align="center">GitHub Console</h1>
+# GitHub Console
 
-<p align="center">
-  <a href="https://github.com/no-Lord/dsh-gh-console/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/no-Lord/dsh-gh-console?style=flat-square"></a>
-  <img alt="DSH 0.3.x | 0.4.x" src="https://img.shields.io/badge/DSH-0.3.x%20%7C%200.4.x-4F7CF7?style=flat-square">
-  <img alt="UI in 8 languages" src="https://img.shields.io/badge/UI-8%20languages-2EA44F?style=flat-square">
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/no-Lord/dsh-gh-console?style=flat-square"></a>
-</p>
+[![Latest release](https://img.shields.io/github/v/release/no-Lord/dsh-gh-console?style=flat-square)](https://github.com/no-Lord/dsh-gh-console/releases/latest)
+![DSH 0.3.x | 0.4.x](https://img.shields.io/badge/DSH-0.3.x%20%7C%200.4.x-4F7CF7?style=flat-square)
+![UI in 8 languages](https://img.shields.io/badge/UI-8%20languages-2EA44F?style=flat-square)
+[![MIT License](https://img.shields.io/github/license/no-Lord/dsh-gh-console?style=flat-square)](LICENSE)
 
-<p align="center">
-  <strong>简体中文</strong> · <a href="README.en.md">English</a>
-</p>
+**简体中文** · [English](README.en.md)
 
 GitHub Console 是为 **DeepSeek Harness（DSH）** 设计的 GitHub 侧栏插件。它把日常在 GitHub 网页上完成的动作——搜索仓库、阅读代码和 README、跟进 Issue 与 PR、查看 Actions、处理通知——搬到对话窗口右侧，让你留在同一个工作界面里完成浏览、判断和操作，不必在浏览器标签页之间来回切换。
 
@@ -27,32 +21,30 @@ Token 只保存在 DSH 的 credential store（凭据库）中，由 host 代为�
 
 ### 1. 安装
 
-~~~sh
+```sh
 dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
-~~~
+```
 
-把 <code>desktop</code> 换成你实际使用的 profile（如 <code>web</code>、<code>headless</code>）。安装后**完全退出并重新打开 DSH**，在右侧栏「开始」中打开「GitHub 控制台」。
+把 `desktop` 换成你实际使用的 profile（如 `web`、`headless`）。安装后**完全退出并重新打开 DSH**，在右侧栏「开始」中打开「GitHub 控制台」。
 
-也可以从 [最新 Release](https://github.com/no-Lord/dsh-gh-console/releases/latest) 下载预构建 tarball 安装：在 Release 页面复制 tarball 地址，再用 <code>dsh plugin --profile desktop add &lt;tarball 地址&gt;</code> 安装，无需构建或 npm。
+也可以从 [最新 Release](https://github.com/no-Lord/dsh-gh-console/releases/latest) 下载预构建 tarball 安装：在 Release 页面复制 tarball 地址，再用 `dsh plugin --profile desktop add <tarball 地址>` 安装，无需构建或 npm。
 
 ### 2. 连接 GitHub
 
-打开面板右上角 **设置**，粘贴 GitHub Personal Access Token 并保存；也可以在对话中执行 <code>github_auth login</code>。token 首次连接时会先验证，再存入 DSH 凭据库。
+打开面板右上角 **设置**，粘贴 GitHub Personal Access Token 并保存；也可以在对话中执行 `github_auth login`。token 首次连接时会先验证，再存入 DSH 凭据库。
 
-建议权限：经典 token 勾选 <code>repo</code>、<code>workflow</code>；细粒度 token 勾选 Contents、Issues、Pull requests、Actions 的读写，以及 Metadata 只读。
+建议权限：经典 token 勾选 `repo`、`workflow`；细粒度 token 勾选 Contents、Issues、Pull requests、Actions 的读写，以及 Metadata 只读。
 
 ### 3. 开始使用
 
 在概览页打开任意仓库，或从顶部搜索栏查找公开仓库；点击仓库卡片直接进入「自述」页签。右上角铃铛查看通知，齿轮进入设置（语言、自动翻译、自动刷新和更新）。
 
-<details>
-<summary>卸载插件</summary>
+### 卸载插件
 
-~~~sh
+```sh
 dsh plugin --profile desktop remove dsh-gh-console
-~~~
+```
 
-</details>
 
 ## 界面预览
 
@@ -92,14 +84,14 @@ dsh plugin --profile desktop remove dsh-gh-console
 
 ## 权限与隐私
 
-- Token 只保存在 DSH credential store（<code>dsh-github/token</code>），由 host 读取；浏览器端只调用插件自己的 API，不接触 token。
-- 插件的 21 个 <code>/github-console/api/*</code> 路由都要求通过 DSH WebServer 的鉴权，并额外校验同源与自定义 header；写操作有白名单。
+- Token 只保存在 DSH credential store（`dsh-github/token`），由 host 读取；浏览器端只调用插件自己的 API，不接触 token。
+- 插件的 21 个 `/github-console/api/*` 路由都要求通过 DSH WebServer 的鉴权，并额外校验同源与自定义 header；写操作有白名单。
 - 代码预览是只读纯文本，不执行仓库内容；写操作只在你点击后发生。
-- 磁盘缓存位于 <code>~/.dsh/github-console/cache</code>，按 commit SHA 存储，可在设置中关闭或清理。
+- 磁盘缓存位于 `~/.dsh/github-console/cache`，按 commit SHA 存储，可在设置中关闭或清理。
 
 ## 兼容性与已知限制
 
-- **DSH**：0.3.x / 0.4.x（实测 0.3.0-rc.5、0.4.0-rc.1），需要 <code>sidebarRightTabs</code> 服务。
+- **DSH**：0.3.x / 0.4.x（实测 0.3.0-rc.5、0.4.0-rc.1），需要 `sidebarRightTabs` 服务。
 - **Node.js**：>= 22。
 - **平台**：web 客户端（右侧栏页签 + 可选的悬浮胶囊）。
 - 仓库列表最多取前 100 个；Issue / PR 列表最多取前 30 条。
@@ -110,40 +102,38 @@ dsh plugin --profile desktop remove dsh-gh-console
 
 项目由两层和一份入口配置组成：
 
-- <code>lib/index.js</code>：host 半，注册 WebServer 路由，代理 GitHub REST，读写 DSH credential store，处理翻译、缓存与更新。
-- <code>client.js</code>：client 半，<code>window.__ModuleLoader__</code> bundle，注册右侧栏页签、悬浮胶囊和全部界面。
-- <code>cordis.patch.yml</code>：host 插件入口配置。
+- `lib/index.js`：host 半，注册 WebServer 路由，代理 GitHub REST，读写 DSH credential store，处理翻译、缓存与更新。
+- `client.js`：client 半，`window.__ModuleLoader__` bundle，注册右侧栏页签、悬浮胶囊和全部界面。
+- `cordis.patch.yml`：host 插件入口配置。
 
 欢迎 Issue 和 PR！报告问题时请附上 DSH 版本、插件版本和复现步骤；修改界面文案或翻译时，请同步更新 8 种语言。
 
-<details>
-<summary>Host API 路由（开发者）</summary>
+### Host API 路由（开发者）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | <code>/github-console/api/summary</code> | 账号 + 组织 + 仓库 + 配额 |
-| GET | <code>/github-console/api/repo</code> | 仓库详情 + issues / pulls / runs / commits |
-| GET | <code>/github-console/api/org</code> | 组织信息 + 仓库列表 |
-| GET | <code>/github-console/api/search</code> | GitHub 全站搜索 |
-| GET | <code>/github-console/api/branches</code> | 分支列表 |
-| GET | <code>/github-console/api/tree</code> | 目录列表 / 文件内容 |
-| GET/POST | <code>/github-console/api/cache</code> | 磁盘缓存状态 / 修改上限、开关、清理 |
-| GET | <code>/github-console/api/notifications</code> | 通知列表 |
-| POST | <code>/github-console/api/translate-notifications</code> | 用 DSH AI 接口翻译通知文本 |
-| POST | <code>/github-console/api/translate-text</code> | 用 DSH AI 接口翻译 README 等 Markdown 文本 |
-| GET | <code>/github-console/api/notification-detail</code> | 加载通知详情 |
-| POST | <code>/github-console/api/action</code> | 白名单写操作 |
-| GET | <code>/github-console/api/status</code> | 连接状态 |
-| GET | <code>/github-console/api/version</code> | 当前版本 / 本地新版本检测 |
-| POST | <code>/github-console/api/update</code> | 查询 GitHub Release 并应用更新 |
-| POST | <code>/github-console/api/reload</code> | 本地有更新时触发 HMR 重载 |
-| GET | <code>/github-console/api/star</code> | 仓库 Star 状态 |
-| GET | <code>/github-console/api/readme</code> | 读取 README |
-| GET | <code>/github-console/api/image</code> | 代理仓库图片（私有仓库可用） |
-| GET/POST | <code>/github-console/api/readme-cache</code> | README 缓存读取 / 写入 |
-| POST | <code>/github-console/api/token</code> | 保存 token 到 credential store |
+| GET | `/github-console/api/summary` | 账号 + 组织 + 仓库 + 配额 |
+| GET | `/github-console/api/repo` | 仓库详情 + issues / pulls / runs / commits |
+| GET | `/github-console/api/org` | 组织信息 + 仓库列表 |
+| GET | `/github-console/api/search` | GitHub 全站搜索 |
+| GET | `/github-console/api/branches` | 分支列表 |
+| GET | `/github-console/api/tree` | 目录列表 / 文件内容 |
+| GET/POST | `/github-console/api/cache` | 磁盘缓存状态 / 修改上限、开关、清理 |
+| GET | `/github-console/api/notifications` | 通知列表 |
+| POST | `/github-console/api/translate-notifications` | 用 DSH AI 接口翻译通知文本 |
+| POST | `/github-console/api/translate-text` | 用 DSH AI 接口翻译 README 等 Markdown 文本 |
+| GET | `/github-console/api/notification-detail` | 加载通知详情 |
+| POST | `/github-console/api/action` | 白名单写操作 |
+| GET | `/github-console/api/status` | 连接状态 |
+| GET | `/github-console/api/version` | 当前版本 / 本地新版本检测 |
+| POST | `/github-console/api/update` | 查询 GitHub Release 并应用更新 |
+| POST | `/github-console/api/reload` | 本地有更新时触发 HMR 重载 |
+| GET | `/github-console/api/star` | 仓库 Star 状态 |
+| GET | `/github-console/api/readme` | 读取 README |
+| GET | `/github-console/api/image` | 代理仓库图片（私有仓库可用） |
+| GET/POST | `/github-console/api/readme-cache` | README 缓存读取 / 写入 |
+| POST | `/github-console/api/token` | 保存 token 到 credential store |
 
-</details>
 
 ## 许可证
 
