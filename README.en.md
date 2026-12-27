@@ -1,51 +1,58 @@
-![GitHub Console](docs/console-banner.png)
+<p align="center">
+  <img src="docs/console-banner.png" alt="GitHub Console" width="100%">
+</p>
 
-[简体中文](README.md) · **English**
+<h1 align="center">GitHub Console</h1>
 
-Find GitHub repositories, read code, manage issues and check CI in the DeepSeek Harness sidebar — with an 8-language UI and built-in AI translation for notifications and READMEs.
+<p align="center">
+  <a href="https://github.com/no-Lord/dsh-gh-console/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/no-Lord/dsh-gh-console?style=flat-square"></a>
+  <img alt="DSH 0.3.x | 0.4.x" src="https://img.shields.io/badge/DSH-0.3.x%20%7C%200.4.x-4F7CF7?style=flat-square">
+  <img alt="UI in 8 languages" src="https://img.shields.io/badge/UI-8%20languages-2EA44F?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/no-Lord/dsh-gh-console?style=flat-square"></a>
+</p>
 
-## Highlights in this release
+<p align="center">
+  <a href="README.md">简体中文</a> · <strong>English</strong>
+</p>
 
-### 🌐 UI in 8 languages
+GitHub Console is a GitHub sidebar plugin for **DeepSeek Harness (DSH)**. It brings the GitHub tasks you do every day — searching repositories, reading code and READMEs, following issues and pull requests, checking Actions, and handling notifications — into the right side of your conversation. Stay in one workspace instead of bouncing between browser tabs.
 
-The plugin UI fully supports all 8 DSH languages. Switch in **Settings → Display → Language** and it applies immediately (no restart):
+Search across GitHub, open private repositories with your personal token, browse files and commits in a split view, read issues and pull requests in place, and handle common write actions without leaving DSH. The UI supports 8 languages, and AI translation (powered by DSH) lets you read notifications and READMEs in your own language — manually on demand or automatically per content type. Every translation view has an original/translation switch.
 
-**中文 · English · 日本語 · Español · Français · Deutsch · Русский · Português**
+Your token stays in the DSH credential store and is only read by the host, which talks to GitHub on your behalf; the browser never sees it. Code previews are read-only plain text, and writes only happen after an explicit click.
 
-### 🧠 Notification & README translation
+## Quick start
 
-- **Notification translation**: the notification list and detail page have Translate / Show original / Show translation controls for titles, detail bodies and comments
-- **README translation**: the README view has a one-click Markdown translation that keeps headings, lists, code blocks, links and images; long READMEs are split into paragraphs, translating up to the first 30,000 characters per run
-- **Auto translate**: the Settings card has independent Notifications and Repository README options (both off by default)
-- **Target language follows the plugin UI language**; translations use the AI API in DeepSeek Harness (the current default model) and consume model usage/fees
-- You can switch between original and translation at any time
+**Requirements**: DSH 0.3.x / 0.4.x (verified on 0.3.0-rc.5 and 0.4.0-rc.1), Node.js >= 22.
 
-## Install
+### 1. Install
 
-Requires DSH 0.3.x / 0.4.0 (verified on 0.3.0-rc.5 and 0.4.0-rc.1) and Node >= 22.
-
-```sh
+~~~sh
 dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
-```
+~~~
 
-Replace desktop with the profile you actually use (web / headless / ...). Fully quit and reopen DSH afterwards; a "GitHub Console" entry appears in the right sidebar guide.
+Replace <code>desktop</code> with the profile you actually use (<code>web</code>, <code>headless</code>, ...). **Fully quit and reopen DSH**, then open GitHub Console from the right sidebar guide.
 
-Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
+You can also install a prebuilt tarball from the [latest release](https://github.com/no-Lord/dsh-gh-console/releases/latest): copy the tarball URL from the release page and run <code>dsh plugin --profile desktop add &lt;tarball URL&gt;</code>. No build step or npm required.
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.45/dsh-gh-console-0.1.45.tgz
+### 2. Connect GitHub
 
-### Token
+Open **Settings** in the panel header and paste a GitHub Personal Access Token, or run <code>github_auth login</code> in a chat session. A new token is validated before it is stored in the DSH credential store.
 
-No token is hardcoded. The host reads it from the DSH credential store (record dsh-github/token) and never sends it to the browser. Two ways to configure:
+Suggested scopes: classic tokens need <code>repo</code> and <code>workflow</code>; fine-grained tokens need Contents, Issues, Pull requests and Actions read/write, plus Metadata read.
 
-- Panel settings (gear icon) -> paste the token -> Save;
-- `github_auth login` from a chat session.
+### 3. Start using
 
-Suggested permissions: classic token with repo + workflow; fine-grained with Contents RW, Issues RW, Pull requests RW, Actions RW, Metadata R.
+Open any repository from the overview, or search from the bar at the top. Repository cards open the README tab first. The bell opens notifications, and the gear opens settings (language, auto translate, auto refresh and updates).
 
-### Uninstall
+<details>
+<summary>Uninstall the plugin</summary>
 
-    dsh plugin --profile desktop remove dsh-gh-console
+~~~sh
+dsh plugin --profile desktop remove dsh-gh-console
+~~~
+
+</details>
 
 ## Screenshots
 
@@ -57,112 +64,89 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 | :---: | :---: |
 | <img src="docs/readme.png" width="400" alt="README preview"> | <img src="docs/actions.png" width="400" alt="Workflow runs on main"> |
 
-<sub>Screenshots show the Chinese UI; the console UI is available in 8 languages.</sub>
+<sub>Screenshots use the Chinese UI; the interface is available in 8 languages.</sub>
 
-## Connecting and signing out
+## What's new
 
-- Logged-out guidance: when GitHub is not connected the overview shows a 「Connect GitHub to get started」 card with three steps and a Connect GitHub account button that opens Settings and the token modal; search bar, action bar, bell and refresh buttons are hidden and the header shows 「未登录」(not connected)
-- No auto refresh while logged out: the auto-refresh timer only runs when connected (stopped immediately on logout/disconnect), notification requests are skipped while logged out, and refresh resumes after connecting
-- Logout: removing the token acts like a logout — the client clears summary / status / repo detail / search / notifications / capsule / README caches, the header no longer shows the old avatar or username, the capsule is hidden, and the console returns to the disconnected state
-- Logout: the Settings status row has a 退出登录 (Log out) button (shown only when connected through the credential store); confirming calls DELETE /github-console/api/token to delete the dsh-github/token record, clears all caches and resets the UI to the disconnected state like a logout (header, capsule, notifications, search, repo data)
-- In-console modal: the account modal now overlays only the console panel (no longer the whole DSH window); the "How to get a token" steps and the GitHub tokens button moved inside the modal
-- Account modal: the token input is no longer shown inline in Settings; the 切换账号 (Switch account) button next to the status line (设置 Token when not connected) opens a modal for the token. First-time setup and switching accounts share the same modal, which closes and reloads data after validation.
-- Replacing the token: a new token is validated against GitHub `/user` before it is saved; on success all caches (summary / repo / tree / notifications / README) are cleared and data is reloaded; a failed validation does not overwrite the old token
+This release focuses on using GitHub in the language you are most comfortable with.
 
-## Compatibility
+### UI in 8 languages
 
-| Item | Version |
-|---|---|
-| DSH | verified on 0.3.0-rc.5 and 0.4.0-rc.1; declares `engines.dsh: >=0.3.0-rc.3 <0.4.0 \|\| >=0.4.0-rc.1 <0.5.0` (supports 0.3.x and 0.4.0) |
-| Node | >= 22 |
-| Platform | web client (right sidebar tab + floating capsule) |
+The interface is fully available in all 8 DSH languages: **中文, English, 日本語, Español, Français, Deutsch, Русский, Português**. Switch in **Settings → Display → Language** and it applies instantly, with no restart.
 
-## Permissions and security
+### Notification & README translation
 
-- All 21 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 / 0.4 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
-- On top of that, the custom `x-ghc-client: 1` header and a same-origin check for POST actions remain as extra layers.
-- The token is read from the DSH credential store (record `dsh-github/token`); the host proxies requests and never exposes it to the browser.
-- Reads repos, issues, PRs, commits, actions runs and notifications within the token's visibility.
-- Writes happen only after explicit clicks: create issue, comment, close issue, merge PR, re-run, star, create repository, mark notifications read.
-- File cache lives in `~/.dsh/github-console/cache`, keyed by commit SHA; it can be cleared or disabled in settings.
-- Code preview is plain text; repository content is never executed.
+- **Notifications**: the notification list and detail page have Translate / Show original / Show translation controls for titles, detail bodies and comments.
+- **README**: one-click Markdown translation that keeps headings, lists, code blocks, links and images; long READMEs are split into paragraphs, translating the first 30,000 characters per run with a notice.
+- **Auto translate**: the Settings card has independent Notifications and Repository README options, both off by default; manual translation is always available.
+- **Target language** follows the plugin UI language. Translation uses the DSH AI API with the current default model and consumes model usage/fees.
 
 ## Features
 
-- Overview: account, public/private repo counts, orgs, API quota, total stars and open issues
-- Org page: click an org name to see its profile and repositories
-- Global search: a persistent search bar with repositories / issues / users / code, star-sorted, GitHub query syntax such as language:/stars:
-- Repository list: local filter, sort by recent push / stars / issues / name, public/private filter, explicit Public/Private badges
-- README images: `![alt](path)`, HTML `<img>` tags and badge links render as real images; relative repo paths load through the token-authenticated `/github-console/api/image` proxy (works for private repos, 20 MB per image), external images load directly
-- README prefetch scope: panel load / auto refresh prefetches READMEs for all visible repositories; when there are more than 50, only the 50 most recently pushed are prefetched (background, 4 at a time)
-- Cache management: README cache entries are also written to the host disk cache (CACHE_ROOT/readme/) and counted in the File cache usage/files; Clear cache or disabling disk cache removes them along with the directory, and the browser local cache is cleared too
-- Settings: the card is now titled 自动刷新 (Auto refresh), the Off option is 不自动刷新, and the Refresh now button is gone
-- Profile link: clicking the avatar or username at the top left opens your GitHub profile in the browser
-- Persistent README cache: READMEs (including language variants like README.zh.md / README.md) are stored in localStorage keyed by repo+language+path, so they show instantly after a page reload, on reopening a repo, or when switching between previously loaded languages
-- README cache: loaded READMEs are cached per repo with the repo's pushedAt; reopening an unchanged repo reuses the cache without refetching; manual refresh or a new push triggers a reload; README prefetch no longer wipes cached text for large files
-- README languages: when a repo has variants like README.zh.md / README.en.md, the one matching the console language (Chinese / English) is shown by default; switching the console language reloads the matching README
-- Inline README switching: relative Markdown links inside the README (e.g. English / 简体中文) load in the panel instead of opening the browser
-- Truncation notice: when a README is truncated, the bottom shows "README truncated: showing the first 300,000 characters. Open the full README in browser →" linking to the repository page on GitHub
-- Large README: files over 1 MB (e.g. awesome lists) are loaded on demand through the raw endpoint and the first 300k characters are shown
-- README cache: opening the panel, auto refresh and manual refresh prefetch READMEs for the first 8 repos plus previously viewed ones; opening a repo shows it instantly and revalidates in the background
-- Repository home: opening a repo lands on the Home tab, which loads and renders the README (headings, lists, code, tables, links).
-- Repository detail: stats; Files tab with a split view (file/directory list on the left, code preview on the right, click to switch instantly) and branch switcher; Issues; PRs; Actions (re-run); commits
-- Fork a repo from the detail page; the Star button now reflects whether you have starred it.
-- Actions: create repository (personal or org, private/public), create/close issues, merge PRs, re-run CI, star / unstar (the button reflects whether you have starred the repo), open on GitHub
-- Floating capsule (optional): a draggable pill showing repo/star/issue counts; expandable card with recent repos, minimize, hide
-- File cache: content-addressed by commit SHA, stored on disk, with a size limit and automatic eviction; configurable in settings
-- Notifications: unread badge on the header bell + a notifications view (unread/recent, mark one/all as read), one shared refresh timer (default 1 hour) for console, capsule and notifications; the floating capsule mirrors the unread count
-- Auto translate: the Settings card has two independent options, Notifications and Repository README (both off by default), so you can choose which areas are translated automatically. Notifications: titles, bodies and comments in the notification list/detail page; Repository README: the README view (up to the first 30,000 characters per run). Translation uses the AI API in DeepSeek Harness (the current default model), consumes model usage and may incur fees; the target language follows the plugin UI language (Settings → Display → Language)
-- Original / translation switch: both the notification list and the notification detail page have a Translate / Show original / Show translation button and share one display state; with auto-translate off the button sends the request only when clicked, and with it on you can still switch back to the original at any time
-- Notification details: clicking a notification title opens an in-plugin detail view instead of jumping to GitHub — Issues/PRs load the body, state and up to 12 recent comments; commits load the message and changed files; releases load notes and assets; CheckSuite/WorkflowRun notifications match the recent Actions run, its jobs and failed steps; other types show basic info. Detail bodies and comments can also be translated; the detail header still has an Open on GitHub button
-- README translation: the README view has a Translate / Show original / Show translation button; translations use the same DSH AI API/settings as notification translation and follow the plugin UI language. With Settings → Auto translate → Repository README enabled, it translates automatically when a README loads. Long READMEs are chunked by paragraph; up to the first 30,000 characters are translated per run, with a notice. Translation consumes model usage
-- README image placeholders: while an image is loading the README shows a loading placeholder (with alt); if loading fails it shows a failure marker (with alt). Applies to both direct external images and images loaded through the plugin proxy
-- Updates: Settings → About has a Check for updates button and an Auto update toggle. Check for updates queries the plugin's latest GitHub Release; with Auto update on it checks once a day and downloads + reloads the plugin when a newer version exists. Opening the panel or refocusing the window still checks the local version and hot-reloads. If the plugin directory is a Git worktree with uncommitted changes, auto update skips to avoid overwriting local edits
-- Settings: connection status and token source, replace token, where to get a token, cache controls, language switch (all 8 DSH languages: Chinese, English, Japanese, Spanish, French, German, Russian, Portuguese; applied instantly), code preview toggle
+- **Search & overview**: global GitHub search (repositories, issues, users, code), personal and organization overviews, API quota, sorting and public/private filter.
+- **Repository reading**: split file/code preview, branch switching, read-only text previews, issues, pull requests and recent commits; README relative links open inside the panel, and images show loading placeholders or failure markers.
+- **Issues, PRs & Actions**: view lists and details; create or close issues, comment, merge PRs, re-run CI, and star / unstar repositories.
+- **Repository management**: create repositories (personal or organization, public or private).
+- **Notifications**: unread badge, in-panel notification details (issue/PR bodies and comments, commits, releases, Actions) and mark-as-read controls.
+- **Translation**: manual and automatic translation for notifications and READMEs, an original/translation switch, and the target language follows the UI language.
+- **Updates & cache**: check the latest GitHub release; with Auto update on it checks once a day and downloads + reloads a new version automatically (skipped if a local Git worktree has uncommitted changes). README and file data are cached and manageable from Settings.
+- **Look & feel**: 8 UI languages, an optional draggable floating capsule in the bottom-right corner, and a configurable auto-refresh interval.
 
-## Data and security
+## Permissions & privacy
 
-- The token lives only in the DSH credential store; the host proxies GitHub and never exposes it to the browser
-- Only exact routes under /github-console/* are registered; POST requests are same-origin checked
-- The same token is shared with the github_* tools in chat
+- The token is stored only in the DSH credential store (<code>dsh-github/token</code>) and read by the host; the browser only calls the plugin's own API and never receives the token.
+- All 21 <code>/github-console/api/*</code> routes require DSH WebServer authentication, with additional same-origin and custom-header checks; write actions use a whitelist.
+- Code previews are read-only plain text and never execute repository content; writes happen only after an explicit click.
+- Disk cache lives in <code>~/.dsh/github-console/cache</code>, keyed by commit SHA, and can be disabled or cleared in Settings.
 
-## Structure
+## Compatibility & known limits
 
-- lib/index.js - host half: webServer routes, GitHub REST proxy, credential store, disk cache
-- client.js - client half: a window.__ModuleLoader__ bundle registering the right-sidebar tab and guide entry
-- cordis.patch.yml - host plugin insertion
+- **DSH**: 0.3.x / 0.4.x (tested on 0.3.0-rc.5 and 0.4.0-rc.1); requires the <code>sidebarRightTabs</code> service.
+- **Node.js**: >= 22.
+- **Platform**: web client (right sidebar tab + optional floating capsule).
+- Repository lists return up to the first 100 repositories; issue/PR lists return up to the first 30 items.
+- PR merging is squash-only.
+- Translation and auto update depend on external services (the DSH AI model and GitHub) and require the relevant model access and network.
 
-## Routes
+## Development & contributing
 
-| Method | Path | Purpose |
+The plugin consists of two halves and one entry configuration:
+
+- <code>lib/index.js</code> — host half: registers WebServer routes, proxies GitHub REST, reads/writes the DSH credential store, and handles translation, caching and updates.
+- <code>client.js</code> — client half: a <code>window.__ModuleLoader__</code> bundle that registers the right-sidebar tab, floating capsule and all UI.
+- <code>cordis.patch.yml</code> — host plugin entry configuration.
+
+Issues and PRs are welcome! When reporting a problem, include your DSH version, plugin version and steps to reproduce. If you change UI copy or translations, update all 8 languages.
+
+<details>
+<summary>Host API routes (developers)</summary>
+
+| Method | Path | Description |
 |---|---|---|
-| GET | /github-console/api/summary | account + orgs + repos + quota |
-| GET | /github-console/api/repo?repo=owner/name | repo detail + issues/pulls/runs/commits |
-| GET | /github-console/api/branches?repo=owner/name | branch list |
-| GET | /github-console/api/tree?repo=owner/name&ref=&path= | directory listing / file content |
-| GET | /github-console/api/search?q=&type= | repositories / issues / users / code search |
-| GET | /github-console/api/notifications | unread + recent notifications |
-| POST | /github-console/api/translate-notifications | translate notification texts (titles, bodies, comments) with the DSH AI API; target language comes from the plugin UI language, no token involved |
-| POST | /github-console/api/translate-text | translate README / Markdown text with the DSH AI API (plain-text response; target language from the plugin UI language) |
-| POST | /github-console/api/update | check GitHub Releases for a newer plugin version and apply it (host reloads the plugin) |
-| GET | /github-console/api/notification-detail?id= | load notification detail (issue/PR body & comments, commit, release, actions) |
-| GET/POST | /github-console/api/cache | disk cache status / limit, toggle, clear |
-| POST | /github-console/api/action | allowlisted write actions |
-| GET | /github-console/api/status | connection status |
-| POST | /github-console/api/token | save token to the credential store |
+| GET | <code>/github-console/api/summary</code> | Account + organizations + repositories + quota |
+| GET | <code>/github-console/api/repo</code> | Repository details + issues / pulls / runs / commits |
+| GET | <code>/github-console/api/org</code> | Organization info + repository list |
+| GET | <code>/github-console/api/search</code> | Global GitHub search |
+| GET | <code>/github-console/api/branches</code> | Branch list |
+| GET | <code>/github-console/api/tree</code> | Directory listing / file content |
+| GET/POST | <code>/github-console/api/cache</code> | Disk cache status / size, toggle, clear |
+| GET | <code>/github-console/api/notifications</code> | Notification list |
+| POST | <code>/github-console/api/translate-notifications</code> | Translate notification text with the DSH AI API |
+| POST | <code>/github-console/api/translate-text</code> | Translate README / Markdown text with the DSH AI API |
+| GET | <code>/github-console/api/notification-detail</code> | Load notification details |
+| POST | <code>/github-console/api/action</code> | Whitelisted write actions |
+| GET | <code>/github-console/api/status</code> | Connection status |
+| GET | <code>/github-console/api/version</code> | Current version / local update check |
+| POST | <code>/github-console/api/update</code> | Check GitHub Releases and apply an update |
+| POST | <code>/github-console/api/reload</code> | Trigger an HMR reload when local files are newer |
+| GET | <code>/github-console/api/star</code> | Repository star status |
+| GET | <code>/github-console/api/readme</code> | Read a README |
+| GET | <code>/github-console/api/image</code> | Proxy repository images (works for private repos) |
+| GET/POST | <code>/github-console/api/readme-cache</code> | Read / write the README cache |
+| POST | <code>/github-console/api/token</code> | Save a token to the credential store |
 
-## Caching
-
-Directories and files are cached by repo | commit SHA | path. Git guarantees that content under one commit never changes, so entries for a given SHA never expire. The branch list uses a short TTL (5 min host / 2 min client), and the refresh button re-resolves the branch head; only a new commit triggers a download.
-
-Disk cache lives in ~/.dsh/github-console/cache; when the configured limit is exceeded the least-recently-used files are evicted. Disabling the disk cache clears existing files automatically.
-
-## Known limits
-
-- Repository list takes up to 100 repos; issues/PRs up to 30 each
-- PR merge uses squash
-- Requires the sidebarRightTabs service from DSH 0.3.x / 0.4.x (verified on 0.3.0-rc.5 and 0.4.0-rc.1)
+</details>
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT © [no-Lord](https://github.com/no-Lord). See [LICENSE](LICENSE).
