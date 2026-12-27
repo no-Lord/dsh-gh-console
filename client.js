@@ -3062,7 +3062,18 @@ window.__ModuleLoader__.load({
           try {
             const data = await request('/version')
             if (stopped || !data || !data.outdated) return
-            await request('/reload', { method: 'POST', body: '{}' }).catch(() => {})
+            const guardKey = String(data.version || '') + ' -> ' + String(data.diskVersion || '')
+            const now = Date.now()
+            let previous = null
+            try { previous = JSON.parse(sessionStorage.getItem('ghc.reload.guard') || 'null') } catch (error) {}
+            if (!previous) { try { previous = window.__GHC_RELOAD_GUARD__ || null } catch (error) {} }
+            // Never let an unsuccessful hot reload turn into an endless page-refresh loop.
+            if (previous && previous.key === guardKey && now - Number(previous.at || 0) < 10 * 60 * 1000) return
+            const record = { key: guardKey, at: now }
+            try { window.__GHC_RELOAD_GUARD__ = record } catch (error) {}
+            try { sessionStorage.setItem('ghc.reload.guard', JSON.stringify(record)) } catch (error) {}
+            const result = await request('/reload', { method: 'POST', body: '{}' }).catch(() => null)
+            if (stopped || !result || result.reloaded !== true) return
             window.setTimeout(() => {
               try {
                 window.location.reload()
