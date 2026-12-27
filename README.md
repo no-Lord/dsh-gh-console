@@ -16,7 +16,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.40/dsh-gh-console-0.1.40.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.41/dsh-gh-console-0.1.41.tgz
 
 ### 配置 token
 
@@ -61,7 +61,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 ## 权限与安全
 
-- 全部 19 个 `/github-console/api/*` 路由都显式声明 `auth: 'required'`：DSH 0.3 / 0.4 的 WebServer 在进入 handler 前通过 `connection` 的 `webserver/authorize` 校验请求来源（Host / Origin / sec-fetch-site）和浏览器凭据，未通过直接返回 401/403，handler 不会执行（无 cookie 的 curl 实测 401）。
+- 全部 20 个 `/github-console/api/*` 路由都显式声明 `auth: 'required'`：DSH 0.3 / 0.4 的 WebServer 在进入 handler 前通过 `connection` 的 `webserver/authorize` 校验请求来源（Host / Origin / sec-fetch-site）和浏览器凭据，未通过直接返回 401/403，handler 不会执行（无 cookie 的 curl 实测 401）。
 - 在此之外仍保留自定义请求头 `x-ghc-client: 1` 与写操作的 same-origin 校验，作为额外一层。
 - token 只从 DSH credential store 读取（记录 `dsh-github/token`），host 代为请求，不交给浏览器
 - 读取范围以 token 可见范围为准：仓库、Issue、PR、提交、Actions、通知
@@ -98,6 +98,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 - 通知翻译：设置页新增「自动翻译通知」开关（默认关闭），仅对通知列表和通知详情页生效。开启后会自动调用 DeepSeek Harness 中的 AI 接口（当前默认模型）翻译通知标题、详情正文与评论；翻译会消耗对应的模型用量与费用。目标语言跟随本插件设置的界面语言（设置 → 显示 → 语言），切换界面语言时翻译目标同步变化
 - 原文/译文切换：通知列表和通知详情页都有「翻译 / 显示原文 / 显示译文」按钮，并共享同一显示状态；未开启自动翻译时点「翻译」才会请求翻译，开启自动翻译后仍可随时切回原文
 - 通知详情：点击通知标题在插件内打开详情页（不直接跳 GitHub）——Issue / PR 加载正文、状态和最近 12 条评论，Commit 加载提交说明与变更文件，Release 加载发布说明与附件，CheckSuite / WorkflowRun 自动匹配最近的 Actions 运行、任务和失败步骤；其他类型显示基本信息。详情正文和评论也可翻译；详情页右上角保留「在 GitHub 打开」按钮
+- README 翻译：自述顶部有「翻译 / 显示原文 / 显示译文」按钮，用 DSH 的 AI 接口（与通知翻译同一套 AI 设置）把 README 翻译为插件界面语言；长文按段落分块翻译，单次最多翻译前 30,000 字符并给出提示。翻译会消耗模型用量
 - 自动热更新：不做后台轮询；面板打开或窗口重新聚焦时检查版本，发现新版本会调用 DSH HMR 重载插件并刷新页面；设置页可手动点「检查更新」。空闲时零开销
 - 设置：文件缓存开关 / 上限 MB / 已用量 / 一键清理（磁盘缓存落盘在 ~/.dsh/github-console/cache，按 commit SHA 存，超上限自动淘汰最久未访问的）
 - 设置：查看连接状态与 token 来源，粘贴替换 token；内置「在哪里获取 token」分步说明与 GitHub 令牌页直达按钮；代码预览开关（关闭后文件页只显示列表）；界面语言支持 DSH 的 8 种语言：中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português，选择后即时切换（无需重启）
@@ -124,6 +125,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 | GET | /github-console/api/tree?repo=owner/name&ref=&path= | 目录列表 / 文件内容 |
 | GET | /github-console/api/notifications | 未读通知 + 最近记录 |
 | POST | /github-console/api/translate-notifications | 用 DSH AI 接口翻译通知文本（标题、正文、评论；目标语言来自插件界面语言，不涉及 token） |
+| POST | /github-console/api/translate-text | 用 DSH AI 接口翻译 README 等 Markdown 文本（纯文本返回，目标语言来自插件界面语言） |
 | GET | /github-console/api/notification-detail?id= | 加载通知详情（Issue / PR 正文和评论、Commit、Release、Actions） |
 | GET/POST | /github-console/api/cache | 磁盘缓存状态 / 修改上限、开关、清理 |
 | POST | /github-console/api/action | 白名单写操作 |
