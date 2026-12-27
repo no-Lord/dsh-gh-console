@@ -721,7 +721,7 @@ window.__ModuleLoader__.load({
         ),
       )
 
-    function SearchView({ query, type, setType, onSearch, results, total, page, loading, error, onOpenRepo, onLoadMore }) {
+    function SearchView({ query, type, setType, onSearch, results, total, page, loading, error, onOpenRepo, onLoadMore, onBack }) {
       const tabs = [['repositories', '仓库'], ['issues', 'Issues'], ['users', '用户'], ['code', '代码']]
       const retry = () => onSearch(query, 1, type)
 
@@ -777,15 +777,19 @@ window.__ModuleLoader__.load({
           ),
         )
 
+      const items = Array.isArray(results) ? results : []
       const list = type === 'repositories'
-        ? results.map(repoRow)
+        ? items.map(repoRow)
         : type === 'issues'
-          ? results.map(issueRow)
+          ? items.map(issueRow)
           : type === 'users'
-            ? results.map(userRow)
-            : results.map(codeRow)
+            ? items.map(userRow)
+            : items.map(codeRow)
 
       return div(null,
+        h('div', { className: 'ghc-searchtop' },
+          h('button', { className: 'ghc-back', onClick: () => { if (onBack) onBack() } }, h(Icon, { name: 'back' }), ' 返回仓库列表'),
+        ),
         h('div', { className: 'ghc-tabs' },
           tabs.map(([key, label]) =>
             h('button', {
@@ -796,14 +800,14 @@ window.__ModuleLoader__.load({
           ),
         ),
         error ? div({ className: 'ghc-error' }, error) : null,
-        loading && !results.length ? h('div', { className: 'ghc-loading' }, '搜索中…') : null,
-        (type === 'repositories' ? results.length : results.length) ? list : null,
-        results.length && !loading && total > results.length
+        loading && !items.length ? h('div', { className: 'ghc-loading' }, '搜索中…') : null,
+        items.length ? list : null,
+        items.length && !loading && total > items.length
           ? h('div', { className: 'ghc-sec' },
               h('button', { className: 'ghc-btn blue', onClick: () => onLoadMore(query, page + 1, type) }, '加载更多'),
             )
           : null,
-        !loading && !error && query && !results.length
+        !loading && !error && query && !items.length
           ? h('div', { className: 'ghc-empty' }, '没有找到匹配结果，换个关键词或类型试试')
           : null,
         !query && !loading ? h('div', { className: 'ghc-empty' }, '输入关键词后回车，或点右侧「搜索」') : null,
@@ -3100,6 +3104,7 @@ window.__ModuleLoader__.load({
       const [searchPage, setSearchPage] = useState(1)
       const [searchLoading, setSearchLoading] = useState(false)
       const [searchError, setSearchError] = useState('')
+      const searchSeqRef = useRef(0)
       const [status, setStatus] = useState(null)
       const [capsuleOn, setCapsuleOn] = useState(capsuleEnabled())
       const [toast, setToast] = useState(null)
@@ -3284,26 +3289,48 @@ window.__ModuleLoader__.load({
 
       const loadSearch = useCallback(async (q, page, type) => {
         const term = String(q || '').trim()
-        if (!term) return
         const current = Math.max(1, Number(page) || 1)
         const kind = type || 'repositories'
+        if (!term) {
+          searchSeqRef.current += 1
+          setSearchType(kind)
+          setSearchResults([])
+          setSearchTotal(0)
+          setSearchPage(1)
+          setSearchError('')
+          setSearchLoading(false)
+          setView('search')
+          return
+        }
+        const seq = ++searchSeqRef.current
         setSearchLoading(true)
         setSearchError('')
         setSearchType(kind)
         setView('search')
+        if (current === 1) {
+          // Never keep the previous type's rows while a new search/type is loading.
+          setSearchResults([])
+          setSearchTotal(0)
+          setSearchPage(1)
+        }
         try {
           const data = await request('/search?q=' + encodeURIComponent(term) + '&page=' + current + '&type=' + kind)
-          setSearchQuery(term)
+          if (seq !== searchSeqRef.current) return
           setSearchPage(data.page || current)
           setSearchTotal(data.total || 0)
           setSearchResults((prev) => (current > 1 ? [...prev, ...(data.items || [])] : (data.items || [])))
         } catch (error) {
+          if (seq !== searchSeqRef.current) return
           const message = error && error.code === 'HTTP_404'
             ? '搜索服务还没生效：这里新增了 host 路由，需要完全退出并重开一次 DSH 后可用（重启后本会话还在）。'
             : error.message
+          if (current === 1) {
+            setSearchResults([])
+            setSearchTotal(0)
+          }
           setSearchError(message)
         } finally {
-          setSearchLoading(false)
+          if (seq === searchSeqRef.current) setSearchLoading(false)
         }
       }, [])
 
@@ -3501,15 +3528,36 @@ window.__ModuleLoader__.load({
             className: 'ghc-searchbar-input',
             placeholder: '搜索 GitHub：仓库 / Issue / 用户 / 代码',
             value: searchQuery,
-            onChange: (e) => setSearchQuery(e.target.value),
+            onChange: (e) => {
+              const value = e.target.value
+              setSearchQuery(value)
+              if (!value.trim()) {
+                searchSeqRef.current += 1
+                setSearchLoading(false)
+                setSearchResults([])
+                setSearchTotal(0)
+                setSearchPage(1)
+                setSearchError('')
+              }
+            },
             onKeyDown: (e) => { if (e.key === 'Enter') submitSearch() },
           }),
           h('select', {
             className: 'ghc-searchbar-type',
             value: searchType,
             onChange: (e) => {
-              setSearchType(e.target.value)
-              if (searchQuery.trim()) loadSearch(searchQuery, 1, e.target.value)
+              const nextType = e.target.value
+              setSearchType(nextType)
+              if (searchQuery.trim()) {
+                loadSearch(searchQuery, 1, nextType)
+              } else {
+                searchSeqRef.current += 1
+                setSearchLoading(false)
+                setSearchResults([])
+                setSearchTotal(0)
+                setSearchPage(1)
+                setSearchError('')
+              }
             },
           },
             h('option', { value: 'repositories' }, '仓库'),
