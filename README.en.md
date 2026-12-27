@@ -2,7 +2,23 @@
 
 [简体中文](README.md) · **English**
 
-Find GitHub repositories, read code, manage issues and check CI in the DeepSeek Harness sidebar.
+Find GitHub repositories, read code, manage issues and check CI in the DeepSeek Harness sidebar — with an 8-language UI and built-in AI translation for notifications and READMEs.
+
+## Highlights in this release
+
+### 🌐 UI in 8 languages
+
+The plugin UI fully supports all 8 DSH languages. Switch in **Settings → Display → Language** and it applies immediately (no restart):
+
+**中文 · English · 日本語 · Español · Français · Deutsch · Русский · Português**
+
+### 🧠 Notification & README translation
+
+- **Notification translation**: the notification list and detail page have Translate / Show original / Show translation controls for titles, detail bodies and comments
+- **README translation**: the README view has a one-click Markdown translation that keeps headings, lists, code blocks, links and images; long READMEs are split into paragraphs, translating up to the first 30,000 characters per run
+- **Auto translate**: the Settings card has independent Notifications and Repository README options (both off by default)
+- **Target language follows the plugin UI language**; translations use the AI API in DeepSeek Harness (the current default model) and consume model usage/fees
+- You can switch between original and translation at any time
 
 ## Install
 
@@ -16,7 +32,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.44/dsh-gh-console-0.1.44.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.45/dsh-gh-console-0.1.45.tgz
 
 ### Token
 
@@ -41,7 +57,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 | :---: | :---: |
 | <img src="docs/readme.png" width="400" alt="README preview"> | <img src="docs/actions.png" width="400" alt="Workflow runs on main"> |
 
-<sub>Screenshots show the Chinese UI; the console also ships in English.</sub>
+<sub>Screenshots show the Chinese UI; the console UI is available in 8 languages.</sub>
 
 ## Connecting and signing out
 

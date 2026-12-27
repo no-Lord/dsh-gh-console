@@ -2,7 +2,23 @@
 
 **简体中文** · [English](README.en.md)
 
-在 DeepSeek Harness 的右侧栏搜索 GitHub 仓库、浏览代码、处理 Issue 和查看 CI 结果。
+在 DeepSeek Harness 的右侧栏搜索 GitHub 仓库、浏览代码、处理 Issue 和查看 CI 结果——界面支持 8 种语言，并内置通知与 README 的 AI 翻译。
+
+## 本版本亮点
+
+### 🌐 界面支持 8 种语言
+
+插件界面已完整支持 DSH 的 8 种语言，可在「设置 → 显示 → 语言」中即时切换（无需重启）：
+
+**中文 · English · 日本語 · Español · Français · Deutsch · Русский · Português**
+
+### 🧠 通知与 README 翻译
+
+- **通知翻译**：通知列表和通知详情页支持「翻译 / 显示原文 / 显示译文」，可翻译通知标题、详情正文和评论
+- **README 翻译**：自述页支持一键翻译 Markdown 内容，保留标题、列表、代码块、链接和图片等格式；长文按段落分块，单次最多翻译前 30,000 字符
+- **自动翻译**：设置页「自动翻译」区块可分别开启「通知」和「仓库自述」，默认都关闭
+- **目标语言跟随插件界面语言**；翻译调用 DeepSeek Harness 的 AI 接口（当前默认模型），会消耗对应的模型用量与费用
+- 也可随时在「显示原文 / 显示译文」之间切换对比阅读
 
 ## 安装
 
@@ -16,7 +32,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.44/dsh-gh-console-0.1.44.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.45/dsh-gh-console-0.1.45.tgz
 
 ### 配置 token
 
