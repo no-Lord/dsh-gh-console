@@ -6,7 +6,7 @@
 
 ## 安装
 
-前置：DSH 0.3.x（在 0.3.0-rc.3 上验证）、Node >= 22。
+前置：DSH 0.3.x / 0.4.0（已验证 0.3.0-rc.5、0.4.0-rc.1）、Node >= 22。
 
 ```sh
 dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
@@ -16,7 +16,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.39/dsh-gh-console-0.1.39.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.40/dsh-gh-console-0.1.40.tgz
 
 ### 配置 token
 
@@ -55,13 +55,13 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 | 项目 | 版本 |
 |---|---|
-| DSH | 0.3.0-rc.3 实测；声明 `engines.dsh: >=0.3.0-rc.3 <0.4.0`（含 0.3.0-rc.3，不再支持 0.2.x） |
+| DSH | 0.3.0-rc.5、0.4.0-rc.1 实测；声明 `engines.dsh: >=0.3.0-rc.3 <0.4.0 \|\| >=0.4.0-rc.1 <0.5.0`（支持 0.3.x 与 0.4.0） |
 | Node | >= 22 |
 | 平台 | web 客户端（右侧栏页签 + 悬浮胶囊） |
 
 ## 权限与安全
 
-- 全部 19 个 `/github-console/api/*` 路由都显式声明 `auth: 'required'`：DSH 0.3 的 WebServer 在进入 handler 前通过 `connection` 的 `webserver/authorize` 校验请求来源（Host / Origin / sec-fetch-site）和浏览器凭据，未通过直接返回 401/403，handler 不会执行（无 cookie 的 curl 实测 401）。
+- 全部 19 个 `/github-console/api/*` 路由都显式声明 `auth: 'required'`：DSH 0.3 / 0.4 的 WebServer 在进入 handler 前通过 `connection` 的 `webserver/authorize` 校验请求来源（Host / Origin / sec-fetch-site）和浏览器凭据，未通过直接返回 401/403，handler 不会执行（无 cookie 的 curl 实测 401）。
 - 在此之外仍保留自定义请求头 `x-ghc-client: 1` 与写操作的 same-origin 校验，作为额外一层。
 - token 只从 DSH credential store 读取（记录 `dsh-github/token`），host 代为请求，不交给浏览器
 - 读取范围以 token 可见范围为准：仓库、Issue、PR、提交、Actions、通知
@@ -134,7 +134,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 - 列表只取前 100 个仓库；issue/PR 只取前 30 条
 - 合并 PR 固定 squash
-- 需要 DSH 0.3.x 的 sidebarRightTabs 服务（0.3.0-rc.3 已验证）
+- 需要 DSH 0.3.x / 0.4.x 的 sidebarRightTabs 服务（0.3.0-rc.5、0.4.0-rc.1 已验证）
 ## 许可证
 
 MIT，见 [LICENSE](LICENSE)。

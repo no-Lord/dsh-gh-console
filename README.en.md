@@ -6,7 +6,7 @@ Find GitHub repositories, read code, manage issues and check CI in the DeepSeek 
 
 ## Install
 
-Requires DSH 0.3.x (verified on 0.3.0-rc.3) and Node >= 22.
+Requires DSH 0.3.x / 0.4.0 (verified on 0.3.0-rc.5 and 0.4.0-rc.1) and Node >= 22.
 
 ```sh
 dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
@@ -16,7 +16,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.39/dsh-gh-console-0.1.39.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.40/dsh-gh-console-0.1.40.tgz
 
 ### Token
 
@@ -57,13 +57,13 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 
 | Item | Version |
 |---|---|
-| DSH | verified on 0.3.0-rc.3; declares `engines.dsh: >=0.3.0-rc.3 <0.4.0` (includes 0.3.0-rc.3; 0.2.x no longer supported) |
+| DSH | verified on 0.3.0-rc.5 and 0.4.0-rc.1; declares `engines.dsh: >=0.3.0-rc.3 <0.4.0 \|\| >=0.4.0-rc.1 <0.5.0` (supports 0.3.x and 0.4.0) |
 | Node | >= 22 |
 | Platform | web client (right sidebar tab + floating capsule) |
 
 ## Permissions and security
 
-- All 19 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
+- All 19 `/github-console/api/*` routes explicitly declare `auth: 'required'`: on DSH 0.3 / 0.4 the WebServer runs connection's `webserver/authorize` admission (Host / Origin / sec-fetch-site + browser credential) before the handler; refused requests get 401/403 and never reach the handler (verified by curl without cookies → 401).
 - On top of that, the custom `x-ghc-client: 1` header and a same-origin check for POST actions remain as extra layers.
 - The token is read from the DSH credential store (record `dsh-github/token`); the host proxies requests and never exposes it to the browser.
 - Reads repos, issues, PRs, commits, actions runs and notifications within the token's visibility.
@@ -141,7 +141,7 @@ Disk cache lives in ~/.dsh/github-console/cache; when the configured limit is ex
 
 - Repository list takes up to 100 repos; issues/PRs up to 30 each
 - PR merge uses squash
-- Requires the sidebarRightTabs service from DSH 0.3.x (verified on 0.3.0-rc.3)
+- Requires the sidebarRightTabs service from DSH 0.3.x / 0.4.x (verified on 0.3.0-rc.5 and 0.4.0-rc.1)
 
 ## License
 
