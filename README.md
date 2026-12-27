@@ -16,7 +16,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 
 也可以直接从 Release 的预构建包安装（不需要构建、不需要 npm）：
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.37/dsh-gh-console-0.1.37.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.38/dsh-gh-console-0.1.38.tgz
 
 ### 配置 token
 
@@ -100,7 +100,7 @@ dsh plugin --profile desktop add github:no-Lord/dsh-gh-console
 - 通知详情：点击通知标题在插件内打开详情页（不直接跳 GitHub）——Issue / PR 加载正文、状态和最近 12 条评论，Commit 加载提交说明与变更文件，Release 加载发布说明与附件，CheckSuite / WorkflowRun 自动匹配最近的 Actions 运行、任务和失败步骤；其他类型显示基本信息。详情正文和评论也可翻译；详情页右上角保留「在 GitHub 打开」按钮
 - 自动热更新：不做后台轮询；面板打开或窗口重新聚焦时检查版本，发现新版本会调用 DSH HMR 重载插件并刷新页面；设置页可手动点「检查更新」。空闲时零开销
 - 设置：文件缓存开关 / 上限 MB / 已用量 / 一键清理（磁盘缓存落盘在 ~/.dsh/github-console/cache，按 commit SHA 存，超上限自动淘汰最久未访问的）
-- 设置：查看连接状态与 token 来源，粘贴替换 token；内置「在哪里获取 token」分步说明与 GitHub 令牌页直达按钮；代码预览开关（关闭后文件页只显示列表）；中文/英文热切换（无需重启）
+- 设置：查看连接状态与 token 来源，粘贴替换 token；内置「在哪里获取 token」分步说明与 GitHub 令牌页直达按钮；代码预览开关（关闭后文件页只显示列表）；界面语言支持 DSH 的 8 种语言：中文 / English / 日本語 / Español / Français / Deutsch / Русский / Português，选择后即时切换（无需重启）
 
 ## 数据与安全
 

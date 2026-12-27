@@ -16,7 +16,7 @@ Replace desktop with the profile you actually use (web / headless / ...). Fully 
 
 Or install the prebuilt tarball from the GitHub Release (no build step, no npm):
 
-    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.37/dsh-gh-console-0.1.37.tgz
+    dsh plugin --profile desktop add https://github.com/no-Lord/dsh-gh-console/releases/download/v0.1.38/dsh-gh-console-0.1.38.tgz
 
 ### Token
 
@@ -100,7 +100,7 @@ Suggested permissions: classic token with repo + workflow; fine-grained with Con
 - Original / translation switch: both the notification list and the notification detail page have a Translate / Show original / Show translation button and share one display state; with auto-translate off the button sends the request only when clicked, and with it on you can still switch back to the original at any time
 - Notification details: clicking a notification title opens an in-plugin detail view instead of jumping to GitHub — Issues/PRs load the body, state and up to 12 recent comments; commits load the message and changed files; releases load notes and assets; CheckSuite/WorkflowRun notifications match the recent Actions run, its jobs and failed steps; other types show basic info. Detail bodies and comments can also be translated; the detail header still has an Open on GitHub button
 - Auto hot reload: no background polling. The version is checked when the panel opens or the window regains focus; a new version triggers DSH HMR reload + page refresh. Settings has a manual Check for updates button. Zero cost while idle
-- Settings: connection status and token source, replace token, where to get a token, cache controls, language switch (Chinese / English, applied instantly), code preview toggle
+- Settings: connection status and token source, replace token, where to get a token, cache controls, language switch (all 8 DSH languages: Chinese, English, Japanese, Spanish, French, German, Russian, Portuguese; applied instantly), code preview toggle
 
 ## Data and security
 
